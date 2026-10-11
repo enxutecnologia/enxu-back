@@ -1,0 +1,29 @@
+# Secretos: nunca dentro de la imagen
+.env
+.env.*
+!.env.example
+storage/*.json
+storage/*.pem
+storage/*.key
+
+# Datos de usuarios y volcados de BD
+public/uploads/*
+!public/uploads/.htaccess
+src/public/
+bd/*.sql
+database.sql
+
+# Desarrollo
+.git
+.gitignore
+vendor/
+tests/
+phpunit.xml
+.phpunit.result.cache
+postman_collection.json
+docs/
+*.log
+.idea/
+.vscode/
+Dockerfile
+.dockerignore
