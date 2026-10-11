@@ -1,0 +1,17 @@
+RewriteEngine On
+
+# Pasar el header Authorization a PHP (algunos hostings lo eliminan)
+RewriteCond %{HTTP:Authorization} .
+RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+
+# Páginas públicas (también accesibles con .html)
+RewriteRule ^recuperar$ recuperar.html [L]
+RewriteRule ^privacidad$ privacidad.html [L]
+RewriteRule ^eliminar-cuenta$ eliminar-cuenta.html [L]
+RewriteRule ^terminos$ terminos.html [L]
+
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^(.*)$ index.php [QSA,L]
+
+Options -Indexes

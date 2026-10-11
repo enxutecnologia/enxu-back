@@ -1,0 +1,656 @@
+{
+  "info": {
+    "name": "Enxu API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://localhost/enxu_back/public" },
+    { "key": "token", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Autenticación",
+      "item": [
+        {
+          "name": "Login",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/auth/login",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"usuario@gmail.com\",\n  \"password\": \"123456\",\n  \"device_uuid\": \"abc-123\",\n  \"device_sistema\": \"android\",\n  \"device_modelo\": \"Samsung S21\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Registrar",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/auth/registrar",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"nuevo@gmail.com\",\n  \"password\": \"123456\",\n  \"device_uuid\": \"abc-123\",\n  \"device_sistema\": \"android\",\n  \"device_modelo\": \"Samsung S21\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Login con Google",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/auth/login-google",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id_token\": \"eyJhbGci...\",\n  \"email\": \"usuario@gmail.com\",\n  \"device_uuid\": \"abc-123\",\n  \"device_sistema\": \"android\",\n  \"device_modelo\": \"Samsung S21\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Login con Facebook",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/auth/login-facebook",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"access_token\": \"EAABwz...\",\n  \"email\": \"usuario@gmail.com\",\n  \"device_uuid\": \"abc-123\",\n  \"device_sistema\": \"android\",\n  \"device_modelo\": \"Samsung S21\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Verificar OTP",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/auth/verificar-otp",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"usuario@gmail.com\",\n  \"codigo\": \"123456\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Reenviar OTP",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/auth/reenviar-otp",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"usuario@gmail.com\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Verificar Sesión",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/auth/verificar-sesion",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }]
+          }
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/auth/logout",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Recuperación de Contraseña",
+      "item": [
+        {
+          "name": "Solicitar Recuperación",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/password/solicitar",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"usuario@gmail.com\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Validar Token",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/password/validar?token=abc123"
+          }
+        },
+        {
+          "name": "Restablecer Contraseña",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/password/restablecer",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"abc123\",\n  \"password\": \"nuevaPassword123\",\n  \"confirmacion\": \"nuevaPassword123\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Perfil",
+      "item": [
+        {
+          "name": "Guardar / Editar Perfil",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/perfil",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "per_nombres", "value": "Juan", "type": "text" },
+                { "key": "per_ape_paterno", "value": "Pérez", "type": "text" },
+                { "key": "per_ape_materno", "value": "García", "type": "text" },
+                { "key": "per_telefono", "value": "987654321", "type": "text" },
+                { "key": "per_remoto", "value": "1", "type": "text" },
+                { "key": "ppf_id", "value": "2", "type": "text" },
+                { "key": "ciudad_id", "value": "3", "type": "text" },
+                { "key": "imagen", "type": "file", "src": "" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Resumen Perfil Propio",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/perfil/resumen",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }]
+          }
+        },
+        {
+          "name": "Perfil Público de Usuario",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/usuarios/5/perfil",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Perfil Profesional",
+      "item": [
+        {
+          "name": "Listar Perfiles Profesionales",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/perfil-profesional",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }]
+          }
+        },
+        {
+          "name": "Crear Perfil Profesional",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/perfil-profesional",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ppf_nombre\": \"Desarrollador Backend\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Actualizar Perfil Profesional",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/perfil-profesional/2",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ppf_nombre\": \"Desarrollador Full Stack\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Habilidades",
+      "item": [
+        {
+          "name": "Listar Todas las Habilidades",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/habilidades"
+          }
+        },
+        {
+          "name": "Listar Habilidades del Perfil",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/perfil/habilidades",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }]
+          }
+        },
+        {
+          "name": "Actualizar Habilidades del Perfil",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/perfil/habilidades",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"habilidades\": [1, 3, 5, 7]\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Portafolio",
+      "item": [
+        {
+          "name": "Listar Portafolio",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/perfil/portafolio",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }]
+          }
+        },
+        {
+          "name": "Ver Detalle Portafolio Propio",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/perfil/portafolio/3",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }]
+          }
+        },
+        {
+          "name": "Ver Portafolio Público de Usuario",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/usuarios/5/portafolio/3"
+          }
+        },
+        {
+          "name": "Crear Portafolio",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/perfil/portafolio",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "empresa", "value": "Google", "type": "text" },
+                { "key": "puesto", "value": "Backend Developer", "type": "text" },
+                { "key": "descripcion", "value": "Desarrollo de APIs REST", "type": "text" },
+                { "key": "imagen", "type": "file", "src": "" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Editar Portafolio",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/perfil/portafolio/3",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"empresa\": \"Google\",\n  \"puesto\": \"Senior Developer\",\n  \"descripcion\": \"Descripción actualizada\",\n  \"estado\": true,\n  \"eliminar_imagen\": false\n}"
+            }
+          }
+        },
+        {
+          "name": "Eliminar Portafolio",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/perfil/portafolio/3",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Proyectos",
+      "item": [
+        {
+          "name": "Crear Proyecto",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/proyectos",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titulo\": \"Mi Proyecto\",\n  \"descripcion\": \"Descripción del proyecto\",\n  \"ciudad_id\": 3,\n  \"remoto\": true,\n  \"inversion\": \"5000.00\",\n  \"perfiles\": [\n    {\n      \"ppf_id\": 2,\n      \"cupos\": 2,\n      \"habilidades\": [1, 3]\n    }\n  ],\n  \"acciones\": [\n    \"Diseño de wireframes\",\n    \"Desarrollo backend\",\n    \"Pruebas QA\"\n  ]\n}"
+            }
+          }
+        },
+        {
+          "name": "Listar Mis Proyectos",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/proyectos",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }]
+          }
+        },
+        {
+          "name": "Listar Todos los Proyectos",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/proyectos/todos",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }]
+          }
+        },
+        {
+          "name": "Proyectos Compatibles",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/proyectos/compatibles",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }]
+          }
+        },
+        {
+          "name": "Obtener Proyecto por ID",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/proyectos/obtener?pro_id=5",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }]
+          }
+        },
+        {
+          "name": "Detalle Público de Proyecto",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/proyectos/5/detalle-publico",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }]
+          }
+        },
+        {
+          "name": "Editar Proyecto",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/proyectos/actualizar",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pro_id\": 5,\n  \"titulo\": \"Título actualizado\",\n  \"descripcion\": \"Nueva descripción\",\n  \"ciudad_id\": 3,\n  \"remoto\": true,\n  \"inversion\": \"8000.00\",\n  \"fecha_inicio\": \"2026-05-01\",\n  \"perfiles\": [\n    {\n      \"ppf_id\": 2,\n      \"cupos\": 3,\n      \"habilidades\": [1, 4]\n    }\n  ],\n  \"acciones\": [\n    \"Diseño\",\n    \"Desarrollo\"\n  ]\n}"
+            }
+          }
+        },
+        {
+          "name": "Eliminar Proyecto",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/proyectos/eliminar",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pro_id\": 5\n}"
+            }
+          }
+        },
+        {
+          "name": "Habilidades Compatibles con Proyecto",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/proyectos/5/mis-habilidades-compatibles",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }]
+          }
+        },
+        {
+          "name": "Actualizar Estado de Acción",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/proyectos/5/acciones/2/estado",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": 1\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Postulaciones",
+      "item": [
+        {
+          "name": "Postularse a Proyecto",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/proyectos/postular",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pro_id\": 5\n}"
+            }
+          }
+        },
+        {
+          "name": "Mis Postulaciones",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/postulaciones/mis-postulaciones",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }]
+          }
+        },
+        {
+          "name": "Postulantes de un Proyecto",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/postulaciones/proyecto/5",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }]
+          }
+        },
+        {
+          "name": "Cambiar Estado de Postulación",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/postulaciones/3/estado",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": 2\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Chat",
+      "item": [
+        {
+          "name": "Listar Conversaciones",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/chat/conversaciones",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }]
+          }
+        },
+        {
+          "name": "Obtener Mensajes",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/chat/mensajes?conversacion_id=3",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }]
+          }
+        },
+        {
+          "name": "Enviar Mensaje de Texto",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/chat/mensajes/texto",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"conversacion_id\": 3,\n  \"contenido\": \"Hola, ¿cómo estás?\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Enviar Mensaje de Imagen",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/chat/mensajes/imagen",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "conversacion_id", "value": "3", "type": "text" },
+                { "key": "imagen", "type": "file", "src": "" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Eliminar Conexión",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/chat/conversaciones/3",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Dispositivos",
+      "item": [
+        {
+          "name": "Registrar Token FCM",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/dispositivos/token",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fcm_token\": \"dxxxxxxxxxx...\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Solicitudes de Conexión",
+      "item": [
+        {
+          "name": "Enviar Solicitud",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/conexiones/solicitar",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"receptor_id\": 5,\n  \"mensaje\": \"Hola, quiero conectar contigo\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Listar Solicitudes Pendientes",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/conexiones/solicitudes",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }]
+          }
+        },
+        {
+          "name": "Aceptar Solicitud",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/conexiones/solicitudes/13/estado",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"accion\": \"aceptar\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Rechazar Solicitud",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/conexiones/solicitudes/13/estado",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"accion\": \"rechazar\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Ubicaciones",
+      "item": [
+        {
+          "name": "Listar Países",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/ubicaciones/paises"
+          }
+        },
+        {
+          "name": "Listar Departamentos",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/ubicaciones/paises/1/departamentos"
+          }
+        },
+        {
+          "name": "Listar Ciudades",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/ubicaciones/departamentos/5/ciudades"
+          }
+        }
+      ]
+    }
+  ]
+}

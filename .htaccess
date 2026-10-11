@@ -1,0 +1,18 @@
+# ENXU · Seguridad
+# Solo la carpeta public/ debe ser accesible desde internet.
+# Todo lo demás (.env, storage/ con credenciales de Firebase, src/, vendor/, bd/, docs/...)
+# responde 403.
+#
+# Lo ideal es que el "document root" del dominio apunte directamente a enxu_back/public
+# y que el resto del proyecto quede fuera de public_html.
+
+Options -Indexes
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule !^public/ - [F,L]
+</IfModule>
+
+<IfModule !mod_rewrite.c>
+    Require all denied
+</IfModule>

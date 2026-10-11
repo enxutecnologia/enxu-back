@@ -1,0 +1,979 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Recuperar Contraseña - ENXU</title>
+
+    <style>
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: Arial, Helvetica, sans-serif;
+            background:
+                radial-gradient(circle at top left, rgba(156, 39, 176, 0.10), transparent 35%),
+                radial-gradient(circle at bottom right, rgba(123, 31, 162, 0.10), transparent 35%),
+                #f6f4f8;
+
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+
+            padding: 25px;
+            color: #252525;
+        }
+
+
+        /* =====================================================
+           CONTENEDOR PRINCIPAL
+        ===================================================== */
+
+        .container {
+            width: 100%;
+            max-width: 440px;
+
+            background: #ffffff;
+
+            border-radius: 22px;
+
+            box-shadow:
+                0 20px 50px rgba(63, 23, 73, 0.12),
+                0 4px 15px rgba(0, 0, 0, 0.05);
+
+            overflow: hidden;
+        }
+
+
+        /* =====================================================
+           CABECERA
+        ===================================================== */
+
+        .header {
+            position: relative;
+
+            background:
+                linear-gradient(
+                    135deg,
+                    #7b1fa2 0%,
+                    #9c27b0 55%,
+                    #b52ac7 100%
+                );
+
+            padding: 42px 30px 34px;
+
+            text-align: center;
+
+            overflow: hidden;
+        }
+
+
+        /* decoración */
+
+        .header::before {
+            content: "";
+
+            position: absolute;
+
+            width: 180px;
+            height: 180px;
+
+            border-radius: 50%;
+
+            background: rgba(255, 255, 255, 0.06);
+
+            top: -100px;
+            right: -70px;
+        }
+
+
+        .header::after {
+            content: "";
+
+            position: absolute;
+
+            width: 130px;
+            height: 130px;
+
+            border-radius: 50%;
+
+            background: rgba(255, 255, 255, 0.05);
+
+            bottom: -80px;
+            left: -40px;
+        }
+
+
+        .header img {
+            position: relative;
+            z-index: 2;
+
+            width: 105px;
+            max-width: 105px;
+            height: auto;
+
+            display: block;
+
+            margin: 0 auto 18px;
+        }
+
+
+        .header h1 {
+            position: relative;
+            z-index: 2;
+
+            color: #ffffff;
+
+            font-size: 23px;
+
+            font-weight: 700;
+
+            letter-spacing: 0.2px;
+
+            margin-bottom: 8px;
+        }
+
+
+        .header p {
+            position: relative;
+            z-index: 2;
+
+            color: rgba(255, 255, 255, 0.80);
+
+            font-size: 13px;
+
+            line-height: 20px;
+        }
+
+
+        /* =====================================================
+           CUERPO
+        ===================================================== */
+
+        .body {
+            padding: 34px 34px 38px;
+        }
+
+
+        .intro {
+            margin-bottom: 26px;
+        }
+
+
+        .intro h2 {
+            font-size: 21px;
+
+            color: #29252b;
+
+            margin-bottom: 8px;
+        }
+
+
+        .intro p {
+            font-size: 13px;
+
+            line-height: 20px;
+
+            color: #777078;
+        }
+
+
+        /* =====================================================
+           MENSAJES
+        ===================================================== */
+
+        .msg {
+            border-radius: 9px;
+
+            padding: 11px 14px;
+
+            margin-bottom: 22px;
+
+            font-size: 13px;
+
+            line-height: 19px;
+
+            text-align: center;
+
+            min-height: 20px;
+        }
+
+
+        .msg.info {
+            color: #7b1fa2;
+            background: #faf4fc;
+            border: 1px solid #ead6ef;
+        }
+
+
+        .msg.success {
+            color: #277331;
+            background: #f1faf2;
+            border: 1px solid #cee9d2;
+        }
+
+
+        .msg.error {
+            color: #b3261e;
+            background: #fff4f3;
+            border: 1px solid #f2cfcc;
+        }
+
+
+        /* =====================================================
+           FORMULARIO
+        ===================================================== */
+
+        form {
+            display: flex;
+
+            flex-direction: column;
+
+            gap: 20px;
+        }
+
+
+        label {
+            display: block;
+
+            margin-bottom: 7px;
+
+            font-size: 13px;
+
+            font-weight: 600;
+
+            color: #4b454d;
+        }
+
+
+        /* =====================================================
+           INPUTS
+        ===================================================== */
+
+        .input-wrapper {
+            position: relative;
+
+            display: flex;
+
+            align-items: center;
+        }
+
+
+        .input-wrapper input {
+            width: 100%;
+
+            height: 48px;
+
+            padding: 0 44px 0 14px;
+
+            border: 1px solid #ded9e0;
+
+            border-radius: 10px;
+
+            background: #ffffff;
+
+            color: #242124;
+
+            font-size: 14px;
+
+            outline: none;
+
+            transition:
+                border-color 0.20s ease,
+                box-shadow 0.20s ease,
+                background 0.20s ease;
+        }
+
+
+        .input-wrapper input::placeholder {
+            color: #aca6ad;
+        }
+
+
+        .input-wrapper input:hover {
+            border-color: #c7bec9;
+        }
+
+
+        .input-wrapper input:focus {
+            border-color: #9c27b0;
+
+            box-shadow:
+                0 0 0 3px rgba(156, 39, 176, 0.10);
+
+            background: #ffffff;
+        }
+
+
+        /* =====================================================
+           BOTÓN OJO
+        ===================================================== */
+
+        .toggle-eye {
+            position: absolute;
+
+            right: 13px;
+
+            width: 30px;
+            height: 30px;
+
+            border: none;
+
+            background: transparent;
+
+            cursor: pointer;
+
+            display: flex;
+
+            align-items: center;
+
+            justify-content: center;
+
+            color: #9b959d;
+
+            padding: 0;
+        }
+
+
+        .toggle-eye:hover {
+            color: #9c27b0;
+        }
+
+
+        .toggle-eye svg {
+            width: 19px;
+            height: 19px;
+        }
+
+
+        /* =====================================================
+           BOTÓN PRINCIPAL
+        ===================================================== */
+
+        button[type="submit"] {
+            width: 100%;
+
+            height: 50px;
+
+            border: none;
+
+            border-radius: 10px;
+
+            margin-top: 5px;
+
+            background:
+                linear-gradient(
+                    135deg,
+                    #8e24aa 0%,
+                    #ab26bb 100%
+                );
+
+            color: #ffffff;
+
+            font-size: 14px;
+
+            font-weight: 700;
+
+            cursor: pointer;
+
+            box-shadow:
+                0 7px 18px rgba(156, 39, 176, 0.22);
+
+            transition:
+                transform 0.15s ease,
+                box-shadow 0.15s ease,
+                opacity 0.15s ease;
+        }
+
+
+        button[type="submit"]:hover {
+            transform: translateY(-1px);
+
+            box-shadow:
+                0 9px 22px rgba(156, 39, 176, 0.30);
+        }
+
+
+        button[type="submit"]:active {
+            transform: translateY(0);
+        }
+
+
+        button[type="submit"]:disabled {
+            background: #c7c4c8;
+
+            cursor: not-allowed;
+
+            box-shadow: none;
+
+            transform: none;
+        }
+
+
+        /* =====================================================
+           SEGURIDAD
+        ===================================================== */
+
+        .security {
+            margin-top: 24px;
+
+            padding-top: 20px;
+
+            border-top: 1px solid #eeeeee;
+
+            display: flex;
+
+            align-items: flex-start;
+
+            gap: 10px;
+
+            color: #89838a;
+
+            font-size: 12px;
+
+            line-height: 18px;
+        }
+
+
+        .security-icon {
+            flex: 0 0 auto;
+
+            width: 28px;
+            height: 28px;
+
+            border-radius: 50%;
+
+            background: #faf4fc;
+
+            display: flex;
+
+            align-items: center;
+
+            justify-content: center;
+
+            color: #9c27b0;
+
+            font-size: 13px;
+        }
+
+
+        /* =====================================================
+           RESPONSIVE
+        ===================================================== */
+
+        @media (max-width: 500px) {
+
+            body {
+                padding: 15px;
+                align-items: flex-start;
+                padding-top: 35px;
+            }
+
+            .container {
+                border-radius: 18px;
+            }
+
+            .header {
+                padding: 34px 24px 28px;
+            }
+
+            .body {
+                padding: 28px 24px 30px;
+            }
+
+            .header img {
+                width: 90px;
+            }
+
+            .header h1 {
+                font-size: 21px;
+            }
+
+        }
+
+    </style>
+</head>
+
+
+<body>
+
+    <div class="container">
+
+
+        <!-- =================================================
+             CABECERA
+        ================================================== -->
+
+        <div class="header">
+
+            <img
+                src="https://enxu.appenxu.com/enxu_back/public/assets/img/logo-enxu.png"
+                alt="ENXU"
+            >
+
+            <h1>Recuperar contraseña</h1>
+
+            <p>
+                Crea una nueva contraseña para volver a ingresar a tu cuenta.
+            </p>
+
+        </div>
+
+
+
+        <!-- =================================================
+             CONTENIDO
+        ================================================== -->
+
+        <div class="body">
+
+
+            <div class="intro">
+
+                <h2>Nueva contraseña</h2>
+
+                <p>
+                    Ingresa una contraseña segura de al menos
+                    8 caracteres y confírmala nuevamente.
+                </p>
+
+            </div>
+
+
+            <!--
+                ESTE ID SE MANTIENE IGUAL
+            -->
+
+            <div id="msg" class="msg info">
+                Verificando token...
+            </div>
+
+
+            <!--
+                ESTE ID TAMBIÉN SE MANTIENE
+            -->
+
+            <form id="form-restablecer" style="display:none">
+
+
+                <!-- NUEVA CONTRASEÑA -->
+
+                <div>
+
+                    <label for="password">
+                        Nueva contraseña
+                    </label>
+
+                    <div class="input-wrapper">
+
+                        <input
+                            type="password"
+                            id="password"
+                            name="password"
+                            minlength="8"
+                            required
+                            autocomplete="new-password"
+                            placeholder="Mínimo 8 caracteres"
+                        >
+
+
+                        <button
+                            type="button"
+                            class="toggle-eye"
+                            onclick="toggleEye('password', this)"
+                            aria-label="Mostrar contraseña"
+                        >
+
+                            <svg
+                                id="eye-password"
+                                xmlns="http://www.w3.org/2000/svg"
+                                fill="none"
+                                viewBox="0 0 24 24"
+                                stroke="currentColor"
+                            >
+
+                                <path
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                    stroke-width="2"
+                                    d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
+                                />
+
+                                <path
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                    stroke-width="2"
+                                    d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
+                                />
+
+                            </svg>
+
+                        </button>
+
+                    </div>
+
+                </div>
+
+
+
+                <!-- CONFIRMAR CONTRASEÑA -->
+
+                <div>
+
+                    <label for="confirmacion">
+                        Confirmar contraseña
+                    </label>
+
+                    <div class="input-wrapper">
+
+                        <input
+                            type="password"
+                            id="confirmacion"
+                            name="confirmacion"
+                            minlength="8"
+                            required
+                            autocomplete="new-password"
+                            placeholder="Repite tu contraseña"
+                        >
+
+
+                        <button
+                            type="button"
+                            class="toggle-eye"
+                            onclick="toggleEye('confirmacion', this)"
+                            aria-label="Mostrar contraseña"
+                        >
+
+                            <svg
+                                id="eye-confirmacion"
+                                xmlns="http://www.w3.org/2000/svg"
+                                fill="none"
+                                viewBox="0 0 24 24"
+                                stroke="currentColor"
+                            >
+
+                                <path
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                    stroke-width="2"
+                                    d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
+                                />
+
+                                <path
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                    stroke-width="2"
+                                    d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
+                                />
+
+                            </svg>
+
+                        </button>
+
+                    </div>
+
+                </div>
+
+
+
+                <button type="submit">
+                    Restablecer contraseña
+                </button>
+
+            </form>
+
+
+
+            <div class="security">
+
+                <div class="security-icon">
+                    🔒
+                </div>
+
+                <div>
+                    Por tu seguridad, el enlace de recuperación
+                    tiene una duración limitada y solo puede utilizarse
+                    para restablecer tu contraseña.
+                </div>
+
+            </div>
+
+
+        </div>
+
+    </div>
+
+
+
+    <!-- =====================================================
+         JAVASCRIPT
+         
+         NO CAMBIÉ LA LÓGICA QUE YA TENÍAS
+    ====================================================== -->
+
+    <script>
+
+        // SVG ojo abierto y cerrado
+
+        const eyeOpen =
+            '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>' +
+            '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>';
+
+
+        const eyeClosed =
+            '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"/>';
+
+
+
+        function toggleEye(inputId, btn) {
+
+            const input = document.getElementById(inputId);
+
+            const svg = btn.querySelector('svg');
+
+
+            if (input.type === 'password') {
+
+                input.type = 'text';
+
+                svg.innerHTML = eyeClosed;
+
+            } else {
+
+                input.type = 'password';
+
+                svg.innerHTML = eyeOpen;
+
+            }
+
+        }
+
+
+
+        const msgDiv = document.getElementById('msg');
+
+        const form = document.getElementById('form-restablecer');
+
+        const params = new URLSearchParams(window.location.search);
+
+        const token = params.get('token');
+
+        const API_BASE =
+            window.location.origin + '/enxu_back/public';
+
+
+
+        /* =====================================================
+           VALIDACIÓN DEL TOKEN
+        ====================================================== */
+
+        if (!token) {
+
+            msgDiv.textContent =
+                'Token no proporcionado.';
+
+            msgDiv.className =
+                'msg error';
+
+        } else {
+
+            fetch(
+                `${API_BASE}/password/validar?token=${encodeURIComponent(token)}`
+            )
+
+            .then(r => r.json())
+
+            .then(data => {
+
+                if (data.exito) {
+
+                    msgDiv.textContent =
+                        'Enlace verificado correctamente.';
+
+                    msgDiv.className =
+                        'msg success';
+
+                    form.style.display = '';
+
+                } else {
+
+                    msgDiv.textContent =
+                        data.message ||
+                        'Token inválido o expirado.';
+
+                    msgDiv.className =
+                        'msg error';
+
+                }
+
+            })
+
+            .catch(() => {
+
+                msgDiv.textContent =
+                    'Error al verificar el token.';
+
+                msgDiv.className =
+                    'msg error';
+
+            });
+
+        }
+
+
+
+        /* =====================================================
+           RESTABLECER CONTRASEÑA
+        ====================================================== */
+
+        form.addEventListener(
+            'submit',
+            function(e) {
+
+                e.preventDefault();
+
+
+                msgDiv.textContent = '';
+
+
+                const password =
+                    form.password.value;
+
+
+                const confirmacion =
+                    form.confirmacion.value;
+
+
+
+                if (password.length < 8) {
+
+                    msgDiv.textContent =
+                        'La contraseña debe tener al menos 8 caracteres.';
+
+                    msgDiv.className =
+                        'msg error';
+
+                    return;
+
+                }
+
+
+
+                if (password !== confirmacion) {
+
+                    msgDiv.textContent =
+                        'Las contraseñas no coinciden.';
+
+                    msgDiv.className =
+                        'msg error';
+
+                    return;
+
+                }
+
+
+
+                const btn =
+                    form.querySelector(
+                        'button[type="submit"]'
+                    );
+
+
+                btn.disabled = true;
+
+                btn.textContent =
+                    'Procesando...';
+
+
+
+                fetch(
+                    `${API_BASE}/password/restablecer`,
+                    {
+
+                        method: 'POST',
+
+                        headers: {
+                            'Content-Type':
+                                'application/json'
+                        },
+
+                        body: JSON.stringify({
+
+                            token,
+
+                            password,
+
+                            confirmacion
+
+                        })
+
+                    }
+                )
+
+                .then(r => r.json())
+
+                .then(data => {
+
+                    if (data.exito) {
+
+                        msgDiv.textContent =
+                            'Contraseña restablecida correctamente. Ya puedes iniciar sesión.';
+
+                        msgDiv.className =
+                            'msg success';
+
+                        form.style.display =
+                            'none';
+
+                    } else {
+
+                        msgDiv.textContent =
+                            data.message ||
+                            'No se pudo restablecer la contraseña.';
+
+                        msgDiv.className =
+                            'msg error';
+
+
+                        btn.disabled =
+                            false;
+
+
+                        btn.textContent =
+                            'Restablecer contraseña';
+
+                    }
+
+                })
+
+                .catch(() => {
+
+                    msgDiv.textContent =
+                        'Error al conectar con el servidor.';
+
+                    msgDiv.className =
+                        'msg error';
+
+
+                    btn.disabled =
+                        false;
+
+
+                    btn.textContent =
+                        'Restablecer contraseña';
+
+                });
+
+            }
+        );
+
+    </script>
+
+</body>
+</html>

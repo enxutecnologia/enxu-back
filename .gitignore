@@ -1,0 +1,31 @@
+# Secretos y configuración local (NUNCA subir)
+.env
+.env.*
+!.env.example
+storage/*.json
+storage/*.pem
+storage/*.key
+
+# Volcados de base de datos (pueden contener datos personales)
+bd/*.sql
+database.sql
+!bd/migraciones/
+!bd/migraciones/*.sql
+
+# Archivos subidos por usuarios
+public/uploads/*
+!public/uploads/.htaccess
+src/public/uploads/
+
+# Dependencias y caches
+vendor/
+.phpunit.result.cache
+*.log
+.idea/
+.vscode/
+.env
+vendor/
+storage/firebase-credentials.json
+*.sql
+!bd/migraciones/**
+!bd/peru_ubicaciones.sql
