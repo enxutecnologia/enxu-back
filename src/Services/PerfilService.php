@@ -124,12 +124,19 @@ class PerfilService
             return null;
         }
 
-        $genero = strtoupper(trim((string)$genero));
-        if (!in_array($genero, ['M', 'F', 'O'], true)) {
+        // Acepta también el texto completo que envían versiones antiguas de la app
+        $equivalencias = [
+            'M' => 'M', 'MASCULINO' => 'M',
+            'F' => 'F', 'FEMENINO' => 'F',
+            'O' => 'O', 'OTRO' => 'O',
+        ];
+
+        $clave = strtoupper(trim((string)$genero));
+        if (!isset($equivalencias[$clave])) {
             throw new Exception('Género no válido. Valores permitidos: M, F, O');
         }
 
-        return $genero;
+        return $equivalencias[$clave];
     }
 
     private function procesarImagenPerfil(array $datos, ?array $archivoImagen, ?string $imagenActual): ?string
