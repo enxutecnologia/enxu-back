@@ -29,6 +29,10 @@ class PerfilService
             throw new Exception('El perfil profesional seleccionado no existe');
         }
 
+        if (array_key_exists('per_genero', $datos)) {
+            $datos['per_genero'] = $this->normalizarGenero($datos['per_genero']);
+        }
+
         $perfilExistente = $this->perfilRepo->obtenerPorUsuario($usuarioId);
 
         if ($perfilExistente) {
@@ -112,6 +116,20 @@ class PerfilService
         if (array_key_exists('per_linkedin', $datos)) {
             $perfil->per_linkedin = CatalogoMatch::urlLinkedin($datos['per_linkedin']);
         }
+    }
+
+    private function normalizarGenero($genero): ?string
+    {
+        if ($genero === null || trim((string)$genero) === '') {
+            return null;
+        }
+
+        $genero = strtoupper(trim((string)$genero));
+        if (!in_array($genero, ['M', 'F', 'O'], true)) {
+            throw new Exception('Género no válido. Valores permitidos: M, F, O');
+        }
+
+        return $genero;
     }
 
     private function procesarImagenPerfil(array $datos, ?array $archivoImagen, ?string $imagenActual): ?string
