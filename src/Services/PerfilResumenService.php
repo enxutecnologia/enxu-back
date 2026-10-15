@@ -2,8 +2,11 @@
 
 namespace App\Services;
 
+use App\Core\CatalogoMatch;
 use App\Models\Perfil;
+use App\Models\PerfilInversionista;
 use App\Repositories\PerfilHabilidadRepository;
+use App\Repositories\PerfilInversionistaRepository;
 use App\Repositories\PerfilPortafolioRepository;
 use App\Repositories\PerfilProfesionalRepository;
 use App\Repositories\PerfilRepository;
@@ -22,9 +25,11 @@ class PerfilResumenService
     private ProyectoRepository $proyectoRepo;
     private ProyectoMiembroRepository $proyectoMiembroRepo;
     private ProyectoConversacionRepository $conversacionRepo;
+    private PerfilInversionistaRepository $inversionistaRepo;
 
     public function __construct()
     {
+        $this->inversionistaRepo = new PerfilInversionistaRepository();
         $this->usuarioRepo = new UsuarioRepository();
         $this->perfilRepo = new PerfilRepository();
         $this->perfilProfesionalRepo = new PerfilProfesionalRepository();
@@ -46,6 +51,7 @@ class PerfilResumenService
         $perfilProfesional = null;
         $habilidades = [];
         $portafolios = [];
+        $inversionista = null;
 
         if ($perfil && $perfil->ppf_id) {
             $perfilProfesional = $this->perfilProfesionalRepo->obtenerPorId((int)$perfil->ppf_id);
@@ -57,6 +63,7 @@ class PerfilResumenService
 
         if ($perfil && $perfil->per_id) {
             $portafolios = $this->perfilPortafolioRepo->listarPorPerfil($perfil->per_id);
+            $inversionista = $this->inversionistaRepo->obtenerPorPerfil((int)$perfil->per_id);
         }
 
         $conexiones = $this->conversacionRepo->listarContactosPorUsuario($usuarioId);
@@ -81,7 +88,7 @@ class PerfilResumenService
                 'ciudad_id' => $ciudadId,
                 'imagen' => $imagen,
                 'remoto' => $perfil && $perfil->per_remoto !== null ? (bool)$perfil->per_remoto : null,
-                'objetivo' => $perfil ? $perfil->per_objetivo : null,
+                'objetivo' => $perfil ? CatalogoMatch::objetivoVigente($perfil->per_objetivo) : null,
                 'sectores' => $perfil ? $perfil->sectoresComoLista() : [],
                 'horas_semana' => $perfil ? $perfil->per_horas_semana : null,
                 'linkedin' => $perfil ? $perfil->per_linkedin : null,
@@ -89,6 +96,7 @@ class PerfilResumenService
             'completitud' => $this->calcularCompletitud($perfil, $habilidades, $portafolios),
             'perfil_profesional' => $perfilProfesional ? $perfilProfesional->toArray() : null,
             'portafolios' => $portafolios,
+            'inversionista' => $inversionista ? $inversionista->toArray() : PerfilInversionista::vacio(),
             'metricas' => [
                 'proyectos_creados' => $proyectosComoCreador,
                 'proyectos_participa' => $proyectosComoMiembro,
@@ -110,7 +118,7 @@ class PerfilResumenService
             'descripcion'        => ['peso' => 15, 'ok' => $perfil && mb_strlen(trim((string)$perfil->per_descripcion)) >= 30, 'texto' => 'Escribe una descripción de al menos 30 caracteres'],
             'perfil_profesional' => ['peso' => 15, 'ok' => $perfil && !empty($perfil->ppf_id), 'texto' => 'Elige tu perfil profesional'],
             'habilidades'        => ['peso' => 15, 'ok' => count($habilidades) >= 3, 'texto' => 'Agrega al menos 3 habilidades'],
-            'objetivo'           => ['peso' => 15, 'ok' => $perfil && !empty($perfil->per_objetivo), 'texto' => 'Indica qué buscas en ENXU'],
+            'objetivo'           => ['peso' => 15, 'ok' => $perfil && CatalogoMatch::objetivoVigente($perfil->per_objetivo) !== null, 'texto' => 'Indica qué buscas en ENXU'],
             'ciudad'             => ['peso' => 10, 'ok' => $perfil && !empty($perfil->ciu_id), 'texto' => 'Registra tu ciudad'],
             'portafolio'         => ['peso' => 10, 'ok' => count($portafolios) > 0, 'texto' => 'Agrega una experiencia a tu portafolio'],
             'linkedin'           => ['peso' => 5,  'ok' => $perfil && !empty($perfil->per_linkedin), 'texto' => 'Vincula tu perfil de LinkedIn'],

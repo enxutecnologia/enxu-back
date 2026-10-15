@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Core\CatalogoMatch;
+
 class Proyecto
 {
     public ?int $pro_id = null;
@@ -10,6 +12,8 @@ class Proyecto
     public string $pro_descripcion;
     public ?string $pro_imagen = null;
     public ?string $pro_inversion = null;
+    public ?string $pro_inversion_retorno = null;
+    public ?string $pro_inversion_uso = null;
     public ?int $pro_ciudad_id = null;
     public bool $pro_remoto = false;
     public ?string $pro_etapa = null;
@@ -55,11 +59,13 @@ class Proyecto
             'pro_descripcion' => $this->pro_descripcion,
             'pro_imagen' => $this->pro_imagen,
             'pro_inversion' => $this->pro_inversion,
+            'pro_inversion_retorno' => $this->pro_inversion_retorno,
+            'pro_inversion_uso' => $this->pro_inversion_uso,
             'pro_ciudad_id' => $this->pro_ciudad_id,
             'pro_remoto' => $this->pro_remoto,
             'pro_etapa' => $this->pro_etapa,
             'pro_sector' => $this->pro_sector,
-            'pro_busca' => $this->pro_busca ? array_values(array_filter(explode(',', $this->pro_busca))) : [],
+            'pro_busca' => CatalogoMatch::csvALista($this->pro_busca),
             'pro_compromiso' => $this->pro_compromiso,
             'pro_pitch_url' => $this->pro_pitch_url,
             'pro_estado' => $this->pro_estado,

@@ -62,6 +62,11 @@ class PerfilController
             unset($resumen['conexiones']);
             unset($resumen['usuario']['email'], $resumen['completitud']);
 
+            // El perfil de inversionista solo se muestra a otros si está activo
+            if (empty($resumen['inversionista']['activo'])) {
+                $resumen['inversionista'] = null;
+            }
+
             Response::exito('Perfil obtenido correctamente', $resumen);
 
         } catch (\RuntimeException $e) {

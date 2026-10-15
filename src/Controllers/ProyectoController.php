@@ -4,7 +4,9 @@ namespace App\Controllers;
 
 use App\Core\Response;
 use App\Exceptions\ProyectoException;
+use App\Services\ProyectoColaboradorService;
 use App\Services\ProyectoCreacionService;
+use App\Services\ProyectoInversionService;
 use App\Services\ProyectoPostulacionService;
 use App\Services\ProyectoMatchService;
 use App\Middleware\AutenticacionMiddleware;
@@ -14,12 +16,14 @@ class ProyectoController
     private ProyectoCreacionService $creacionService;
     private ProyectoPostulacionService $postulacionService;
     private ProyectoMatchService $matchService;
+    private ProyectoColaboradorService $colaboradorService;
 
     public function __construct()
     {
         $this->creacionService = new ProyectoCreacionService();
         $this->postulacionService = new ProyectoPostulacionService();
         $this->matchService = new ProyectoMatchService();
+        $this->colaboradorService = new ProyectoColaboradorService();
     }
 
     public function crear(): void
@@ -203,6 +207,63 @@ class ProyectoController
         }
     }
 
+    public function opcionesColaborador(int $proyectoId): void
+    {
+        try {
+            $usuarioAutenticado = AutenticacionMiddleware::validar();
+
+            $resultado = $this->colaboradorService->obtenerOpciones($proyectoId, $usuarioAutenticado->usu_id);
+
+            Response::exito('Puestos para colaboradores obtenidos correctamente', $resultado);
+        } catch (ProyectoException $e) {
+            Response::error(Response::mensajeSeguro($e), $e->getCode() ?: 400, $e->toArray());
+        } catch (\Exception $e) {
+            Response::error(Response::mensajeSeguro($e), 400);
+        }
+    }
+
+    public function postularColaborador(): void
+    {
+        try {
+            $usuarioAutenticado = AutenticacionMiddleware::validar();
+            $datos = json_decode(file_get_contents('php://input'), true) ?? [];
+
+            if (empty($datos['proyecto_id'])) {
+                Response::error('Debe enviar el identificador del proyecto', 400);
+                return;
+            }
+
+            $resultado = $this->colaboradorService->postular($datos, $usuarioAutenticado->usu_id);
+
+            Response::exito('Postulación como colaborador registrada correctamente', $resultado);
+        } catch (ProyectoException $e) {
+            Response::error(Response::mensajeSeguro($e), $e->getCode() ?: 400, $e->toArray());
+        } catch (\Exception $e) {
+            Response::error(Response::mensajeSeguro($e), 400);
+        }
+    }
+
+    public function ofrecerInversion(): void
+    {
+        try {
+            $usuarioAutenticado = AutenticacionMiddleware::validar();
+            $datos = json_decode(file_get_contents('php://input'), true) ?? [];
+
+            if (empty($datos['proyecto_id'])) {
+                Response::error('Debe enviar el identificador del proyecto', 400);
+                return;
+            }
+
+            $resultado = (new ProyectoInversionService())->ofrecer($datos, (int)$usuarioAutenticado->usu_id);
+
+            Response::exito('Oferta de inversión enviada correctamente', $resultado);
+        } catch (ProyectoException $e) {
+            Response::error(Response::mensajeSeguro($e), $e->getCode() ?: 400, $e->toArray());
+        } catch (\Exception $e) {
+            Response::error(Response::mensajeSeguro($e), 400);
+        }
+    }
+
     public function cambiarEstadoPostulacion(int $postulacionId): void
     {
         try {
@@ -254,6 +315,20 @@ class ProyectoController
 
             Response::exito('Postulaciones obtenidas correctamente', $resultado);
 
+        } catch (ProyectoException $e) {
+            Response::error(Response::mensajeSeguro($e), $e->getCode() ?: 400, $e->toArray());
+        } catch (\Exception $e) {
+            Response::error(Response::mensajeSeguro($e), 400);
+        }
+    }
+
+    public function constelacion(): void
+    {
+        try {
+            $usuarioAutenticado = AutenticacionMiddleware::validar();
+            $resultado = $this->postulacionService->obtenerConstelacion((int)$usuarioAutenticado->usu_id);
+
+            Response::exito('Constelación obtenida correctamente', $resultado);
         } catch (ProyectoException $e) {
             Response::error(Response::mensajeSeguro($e), $e->getCode() ?: 400, $e->toArray());
         } catch (\Exception $e) {
@@ -378,7 +453,7 @@ class ProyectoController
 
     private function normalizarMultipart(array $datos): array
     {
-        foreach (['perfiles', 'socios', 'acciones'] as $clave) {
+        foreach (['perfiles', 'socios', 'acciones', 'puestos'] as $clave) {
             if (isset($datos[$clave]) && is_string($datos[$clave])) {
                 $decodificado = json_decode($datos[$clave], true);
                 if (json_last_error() === JSON_ERROR_NONE) {

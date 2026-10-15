@@ -75,6 +75,13 @@ Lista el catálogo de perfiles profesionales disponibles. Permite filtrar por es
 | GET | `/perfil/resumen` | Resumen completo del perfil | ✅ | — |
 | GET | `/perfil/habilidades` | Lista habilidades del perfil | ✅ | — |
 | PUT | `/perfil/habilidades` | Actualiza habilidades del perfil | ✅ | `habilidades[]` |
+| GET | `/perfil/inversionista` | Mi perfil de inversionista | ✅ | — |
+| PUT | `/perfil/inversionista` | Crea o actualiza mi perfil de inversionista | ✅ | `activo`, `rango`, `tipo`, `etapas[]`, `nota` |
+| GET | `/perfil/cv` | Mi CV profesional | ✅ | — |
+| POST | `/perfil/cv/{seccion}` | Agrega un registro al CV | ✅ | ver "CV Profesional" |
+| PUT | `/perfil/cv/{seccion}/{id}` | Edita un registro del CV | ✅ | ver "CV Profesional" |
+| DELETE | `/perfil/cv/{seccion}/{id}` | Elimina un registro del CV | ✅ | — |
+| GET | `/usuarios/{id}/cv` | CV de una conexión (solo lectura) | ✅ | — |
 | **PERFIL PROFESIONAL** | | | | |
 | GET | `/perfil-profesional` | Lista perfiles profesionales | ✅ | `?estado=`, `?buscar=` |
 | POST | `/perfil-profesional` | Crea perfil profesional | ✅ | `ppf_nombre`, `ppf_descripcion` |
@@ -90,11 +97,16 @@ Lista el catálogo de perfiles profesionales disponibles. Permite filtrar por es
 | PUT | `/proyectos/actualizar` | Actualiza un proyecto | ✅ | `?id=`, campos opcionales |
 | DELETE | `/proyectos/eliminar` | Anula un proyecto | ✅ | `?id=` |
 | POST | `/proyectos/postular` | Postularse a un proyecto | ✅ | `proyecto_id`, `hab_id` |
+| GET | `/proyectos/{id}/puestos-colaborador` | Puestos, habilidades del usuario y elegibilidad para colaborar | ✅ | — |
+| POST | `/proyectos/postular-colaborador` | Postularse como colaborador a un puesto | ✅ | `proyecto_id`, `ppu_id`, `hab_id`, `mensaje?` |
+| POST | `/proyectos/ofrecer-inversion` | Ofrecer inversión a un proyecto | ✅ | `proyecto_id`, `monto`, `mensaje?` |
+| GET | `/postulaciones/aceptadas` | Constelación: creadores que aceptaron mis postulaciones | ✅ | — |
 | GET | `/proyectos/postulaciones` | Lista postulaciones recibidas | ✅ | `?proyecto_id=`, `?estado=` |
 | POST | `/proyectos/postulaciones/gestionar` | Acepta o rechaza postulación | ✅ | `postulacion_id`, `accion` |
 | GET | `/proyectos/compatibles` | Proyectos compatibles (matching) | ✅ | `?limite=`, `?offset=`, `?pagina=` |
 | **CHAT** | | | | |
-| GET | `/chat/conversaciones` | Lista conversaciones del usuario (con total y mensaje contextual) | ✅ | — |
+| GET | `/chat/conversaciones` | Lista conversaciones del usuario (con total, no leídos y mensaje contextual) | ✅ | — |
+| PUT | `/chat/conversaciones/{id}/leida` | Marca la conversación como leída | ✅ | — |
 | GET | `/chat/mensajes` | Obtiene mensajes de conversación | ✅ | `?conversacion_id=`, `?limite=`, `?offset=` |
 | POST | `/chat/mensajes/texto` | Envía mensaje de texto | ✅ | `conversacion_id`, `contenido` |
 | POST | `/chat/mensajes/imagen` | Envía mensaje con imagen | ✅ | `conversacion_id`, `archivo` (multipart) |
@@ -1154,11 +1166,153 @@ GET /proyectos/compatibles?limite=10&pagina=1
 
 ---
 
+## Módulo: Colaboradores
+
+Un proyecto que marca `colaborador` en `busca` publica **puestos** con cupos propios
+(tabla `proyecto_puesto`), independientes de los cupos de socio (`proyecto_perfil`).
+Migración: `bd/migraciones/2026_10_14_postulacion_colaborador.sql`.
+
+### Puestos al crear / editar un proyecto
+
+`POST /proyectos` y `PUT /proyectos/actualizar` aceptan el campo opcional `puestos`
+(máx. 10). En la edición, enviar `puestos` reemplaza la lista: los que traen `ppu_id`
+se actualizan, los nuevos se crean y los que no vengan se retiran (`ppu_estado = 0`).
+No se pueden bajar los cupos por debajo de los ya ocupados.
+
+```json
+"puestos": [
+  { "ppu_id": 3, "nombre": "Diseñador UX", "descripcion": "Prototipos en Figma", "compromiso": "pago", "cupos": 2 },
+  { "nombre": "Vendedor", "compromiso": "mixto", "cupos": 1 }
+]
+```
+
+`compromiso`: `equity | pago | voluntario | mixto` (opcional). `cupos`: 1–20.
+
+El detalle público (`GET /proyectos/{id}/detalle-publico`), `GET /proyectos` y
+`GET /proyectos/obtener` devuelven `puestos_colaborador`:
+
+```json
+"puestos_colaborador": [
+  { "ppu_id": 3, "nombre": "Diseñador UX", "descripcion": "...", "compromiso": "pago", "cupos": 2, "cupos_disponibles": 1 }
+],
+"elegibilidad_colaborador": { "puede_postular": true, "razon": "elegible" }
+```
+
+`razon`: `elegible | no_busca_colaboradores | ya_miembro | ya_postulado | sin_perfil | sin_cupos`
+(`elegibilidad_colaborador` solo en el detalle público).
+
+### GET `/proyectos/{id}/puestos-colaborador`
+
+Datos para el formulario de postulación.
+
+```json
+{
+  "proyecto_id": 12,
+  "puestos": [ { "ppu_id": 3, "nombre": "Diseñador UX", "cupos": 2, "cupos_disponibles": 1, "...": "..." } ],
+  "habilidades": [ { "hab_id": 5, "hab_nombre": "Figma" } ],
+  "elegibilidad": { "puede_postular": true, "razon": "elegible" }
+}
+```
+
+### POST `/proyectos/postular-colaborador`
+
+| Campo | Tipo | Requerido | Descripción |
+|---|---|---|---|
+| `proyecto_id` | int | ✅ | Proyecto |
+| `ppu_id` | int | ✅ | Puesto al que postula |
+| `hab_id` | int | ✅ | Una habilidad del perfil del usuario |
+| `mensaje` | string | — | Hasta 500 caracteres, visible para el creador |
+
+Crea una postulación con `ppo_tipo = colaborador` y notifica al creador por FCM.
+Rate limit compartido con `/proyectos/postular` (30/h). Errores `400 POSTULACION_INVALIDA`
+si el proyecto no busca colaboradores, el puesto está lleno, ya postuló o ya es miembro.
+
+### Aceptar / rechazar
+
+Se usan los mismos endpoints de postulaciones. Al aceptar a un colaborador se crea un
+`proyecto_miembro` con `pm_tipo = colaborador`, se ocupa un cupo del puesto (no de socio)
+y se abre el chat con el creador. Llenar un puesto **no** cierra el proyecto.
+
+Los listados de postulaciones (`/postulaciones/proyecto/{id}`, `/postulaciones/mis-postulaciones`,
+`/proyectos/postulaciones`) incluyen `tipo` (`socio | colaborador`) y `puesto`; los del creador
+incluyen también `mensaje`.
+
+---
+
+## Módulo: Constelación
+
+### GET `/postulaciones/aceptadas`
+
+Conexiones que nacen de **mis postulaciones aceptadas** (`ppo_estado = 2`), agrupadas por el creador del proyecto.
+No incluye postulaciones pendientes, rechazadas o desconectadas, ni personas que postularon a mis proyectos,
+ni conexiones de `conexion_solicitud`. Se ocultan los creadores con bloqueo en cualquier sentido.
+
+```json
+[
+  {
+    "creador": { "usu_id": 15, "nombre": "Ana Pérez", "imagen": "uploads/perfil/a.jpg", "titulo_profesional": "Ingeniera de software" },
+    "tipos": ["socio", "inversionista"],
+    "uniones": [
+      { "postulacion_id": 31, "pro_id": 8, "titulo": "Agro App", "tipo": "socio", "puesto": null, "monto": null },
+      { "postulacion_id": 40, "pro_id": 12, "titulo": "Eco Tienda", "tipo": "inversionista", "puesto": null, "monto": 15000 }
+    ]
+  }
+]
+```
+
+`tipo`: `socio | colaborador | inversionista` (el tipo con el que postulé). `puesto` solo para colaboradores y
+`monto` solo para inversionistas.
+
+---
+
+## Módulo: Inversionistas
+
+### POST `/proyectos/ofrecer-inversion`
+
+```json
+{ "proyecto_id": 12, "monto": 15000, "mensaje": "Me interesa tu proyecto" }
+```
+
+`monto`: soles, mayor que 0, hasta 2 decimales, máximo 99,999,999.99. `mensaje`: opcional, hasta 500.
+Error 400 si el proyecto no busca `inversion`, es propio, ya es miembro, ya postuló o hay un bloqueo.
+El creador recibe la notificación "X quiere invertir S/… en tu proyecto".
+
+`GET /proyectos/{id}/detalle-publico` incluye:
+
+```json
+"elegibilidad_inversion": { "puede_ofrecer": true, "razon": "elegible", "mi_rango": "S/5,000 – 20,000" }
+```
+
+`razon`: `elegible | no_busca_inversion | propio | ya_miembro | ya_postulado`.
+`mi_rango` es `null` si el usuario no tiene perfil de inversionista activo.
+
+Aceptar / rechazar usa los endpoints de postulaciones. Al aceptar se crea un `proyecto_miembro` con
+`pm_tipo = inversionista` y `hab_id = null`, se abre el chat y **no** se consumen cupos ni se cierra el proyecto.
+Las postulaciones de inversionista tienen `tipo = inversionista`, `hab_id = null` y `monto` en los listados.
+
+---
+
 ## Módulo: Chat
+
+### Leído / no leído
+
+Por cada participante de una conversación se guarda el último mensaje leído (`proyecto_conversacion_lectura`).
+Los **no leídos** son los mensajes visibles del otro participante posteriores a esa marca. Los mensajes propios
+nunca cuentan, porque al enviar un mensaje la marca del remitente avanza.
+
+- `GET /chat/conversaciones` agrega `no_leidos` en cada conversación y `total_no_leidos` en `data`.
+  Las conversaciones cerradas o con bloqueo no suman.
+- `PUT /chat/conversaciones/{id}/leida` (sin body) marca la conversación como leída hasta su último mensaje
+  para el usuario del token. Responde 404 si no existe y 403 si no participa.
+
+```json
+{ "pc_id": 8, "no_leidos": 0, "total_no_leidos": 3 }
+```
 
 ### GET `/chat/conversaciones`
 
 Lista todas las conversaciones del usuario autenticado (como creador de proyecto o como socio).
+Cada conversación incluye `no_leidos` y la respuesta incluye `total_no_leidos` (ver "Leído / no leído").
 
 **Autenticación:** ✅ Bearer Token  
 
@@ -1561,17 +1715,80 @@ Los eventos `nuevo-mensaje` se publican en **`private-chat.{pc_id}`** (antes `ch
 La app debe autorizarse con `POST /pusher/auth` (`socket_id`, `channel_name`, header `Authorization: Bearer`).
 La respuesta es exactamente `{"auth":"key:firma"}` (sin envoltorio `exito/datos`).
 
+### CV Profesional
+
+`{seccion}`: `experiencia | educacion | idiomas`. Todas las secciones son opcionales, con un máximo de 20 registros
+por sección. El perfil sale del token; editar o eliminar un registro ajeno responde 404.
+
+`GET /perfil/cv` y `GET /usuarios/{id}/cv` devuelven:
+
+```json
+{
+  "experiencia": [{ "id": 1, "cargo": "Analista", "empresa": "ACME", "fecha_inicio": "2022-03",
+                    "fecha_fin": null, "actual": true, "funciones": "...", "logros": "..." }],
+  "educacion":   [{ "id": 4, "nombre": "Diplomado en Finanzas", "institucion": "PUCP",
+                    "anio_inicio": 2022, "anio_fin": 2023, "descripcion": null }],
+  "idiomas":     [{ "id": 7, "idioma": "ingles", "idioma_etiqueta": "Inglés",
+                    "nivel": "avanzado", "nivel_etiqueta": "Avanzado" }]
+}
+```
+
+`GET /usuarios/{id}/cv` responde **403** si no hay una solicitud de conexión aceptada entre ambos
+(`conexion_solicitud.sol_estado = 2`, en cualquier dirección) o si alguno bloqueó al otro.
+
+**Body de POST / PUT:**
+
+| Sección | Campos |
+|---|---|
+| experiencia | `cargo`* (100), `empresa`* (150), `fecha_inicio`* (`YYYY-MM`), `fecha_fin` (`YYYY-MM`, obligatoria si `actual` es false), `actual` (bool), `funciones` (1000), `logros` (1000) |
+| educacion | `nombre`* (150), `institucion`* (150), `anio_fin`* (1950 – año actual + 6), `anio_inicio`, `descripcion` (500) |
+| idiomas | `idioma`* (`espanol, ingles, portugues, frances, aleman, italiano, chino, japones, coreano, quechua, aimara, ruso, arabe, lsp`), `nivel`* (`basico, intermedio, avanzado, nativo`) |
+
+Reglas: las fechas no pueden ser futuras e inicio ≤ fin. Un idioma no puede repetirse ("Ya agregaste ese idioma").
+Los errores de validación responden 400 con un mensaje en español.
+
+### Perfil de inversionista
+
+`PUT /perfil/inversionista` (JSON):
+
+```json
+{ "activo": true, "rango": "5k_20k", "tipo": "participacion", "etapas": ["mvp", "traccion"], "nota": "Me interesa agro" }
+```
+
+`rango`: `hasta_5k | 5k_20k | 20k_50k | 50k_100k | mas_100k`. `tipo`: `participacion | prestamo | mixto`.
+`etapas`: lista de `idea | mvp | traccion | escala`. `nota`: hasta 300 caracteres.
+Si `activo` es `true`, `rango` y `tipo` son obligatorios. Los sectores se toman de `per_sectores`.
+
+Respuesta (también en `GET /perfil/inversionista` y en `inversionista` de `GET /perfil/resumen`):
+
+```json
+{ "activo": true, "rango": "5k_20k", "rango_etiqueta": "S/5,000 – 20,000", "tipo": "participacion",
+  "tipo_etiqueta": "Participación en el proyecto", "etapas": ["mvp", "traccion"], "nota": "Me interesa agro" }
+```
+
+`GET /perfil/inversionista` agrega `quiere_invertir` (`true` si `per_objetivo` es `invertir`), para que la app
+sugiera completar el segmento.
+
+En `GET /usuarios/{id}/perfil`, `inversionista` es `null` si no está activo (lo ve cualquiera, salvo bloqueos).
+
 ### Señales de match
 
-`GET /catalogos/match` devuelve los valores permitidos (`objetivos`, `sectores`, `etapas`, `busca`, `compromisos`).
+`GET /catalogos/match` devuelve los valores permitidos (`objetivos`, `sectores`, `etapas`, `busca`, `compromisos`, `tipos_inversion`, `rangos_inversion`).
 
 **Perfil** (`POST /perfil`, todos opcionales):
-`per_objetivo` (`socio|inversion|invertir|colaborar|mentor`), `per_sectores` (lista, máx. 3),
+`per_objetivo` (`socio|inversion|invertir|colaborar`), `per_sectores` (lista, máx. 3),
 `per_horas_semana` (1-80), `per_linkedin` (URL https de linkedin.com).
 
+El valor `mentor` se retiró (oct 2026). Si llega al guardar se descarta sin error, y si está
+guardado en la base se ignora al leer (`objetivo` sale `null`, `busca` sale sin `mentor`).
+
 **Proyecto** (`POST /proyectos`, `PUT /proyectos/actualizar`, todos opcionales):
-`etapa` (`idea|mvp|traccion|escala`), `sector`, `busca` (lista: `socio|inversion|colaborador|mentor`),
+`etapa` (`idea|mvp|traccion|escala`), `sector`, `busca` (lista: `socio|inversion|colaborador`),
 `compromiso` (`equity|pago|voluntario|mixto`), `pitch_url` (https).
+Si busca `inversion` (inversionista): `inversion` (monto, texto hasta 255),
+`inversion_retorno` (`participacion|prestamo|mixto`), `inversion_uso` (texto hasta 300).
+Se devuelven como `pro_inversion_retorno` / `pro_inversion_uso` en el proyecto propio y como
+`inversion_retorno` / `inversion_uso` en `/proyectos/{id}/detalle-publico`.
 
 **Afinidad** (en `/proyectos/todos`, `/proyectos/{id}/detalle-publico` y `/proyectos/compatibles`):
 

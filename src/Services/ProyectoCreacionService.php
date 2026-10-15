@@ -41,6 +41,8 @@ class ProyectoCreacionService
     private ProyectoValidacionService $validacionService;
     private ArchivoService $archivoService;
     private AfinidadService $afinidadService;
+    private ProyectoColaboradorService $colaboradorService;
+    private ProyectoInversionService $inversionService;
     private ModeracionRepository $moderacionRepo;
     private PDO $db;
     private string $directorioImagenes = 'uploads/proyectos';
@@ -58,6 +60,8 @@ class ProyectoCreacionService
         $this->validacionService = new ProyectoValidacionService();
         $this->archivoService = new ArchivoService();
         $this->afinidadService = new AfinidadService();
+        $this->colaboradorService = new ProyectoColaboradorService();
+        $this->inversionService = new ProyectoInversionService();
         $this->moderacionRepo = new ModeracionRepository();
         $this->db = Database::obtenerConexion();
     }
@@ -81,7 +85,8 @@ class ProyectoCreacionService
         $perfilesConfigurados = $this->validacionService->validarPerfilesProyecto($perfilesPayload);
         $sociosValidados = $this->validacionService->validarSocios($sociosPayload, $perfilesConfigurados);
         $accionesDescripcion = $this->validacionService->validarAcciones($datos['acciones'] ?? []);
-        
+        $puestosValidados = $this->colaboradorService->validarPuestos($datos['puestos'] ?? []);
+
         $proyecto = $this->prepararProyecto($datos, $usuarioId);
         $proyecto->pro_inversion = $this->validacionService->normalizarInversion($datos['inversion'] ?? null);
         $proyecto->pro_imagen = $this->procesarImagenProyecto($datos, $archivoImagen, null);
@@ -93,6 +98,7 @@ class ProyectoCreacionService
             $perfilesInsertados = $this->crearPerfilesDeProyecto($proyectoId, $usuarioId, $perfilesConfigurados);
             //$sociosInsertados = $this->registrarSocios($proyectoId, $perfilesInsertados, $sociosValidados);
             $this->proyectoAccionRepo->crearMultiples($proyectoId, $accionesDescripcion);
+            $this->colaboradorService->sincronizarPuestos($proyectoId, $puestosValidados, $usuarioId);
 
             $this->db->commit();
 
@@ -102,6 +108,7 @@ class ProyectoCreacionService
                 'proyecto_id' => $proyectoId,
                 'proyecto' => $proyectoCreado ? $proyectoCreado->toArray() : null,
                 'perfiles' => array_values($perfilesInsertados),
+                'puestos_colaborador' => $this->colaboradorService->listarPuestosPublicos($proyectoId),
                 'socios' => [],
                 'acciones' => $this->proyectoAccionRepo->listarPorProyecto($proyectoId)
             ];
@@ -170,6 +177,11 @@ class ProyectoCreacionService
             $perfilesNuevos = $this->validacionService->validarPerfilesProyecto($perfilesPayload);
         }
 
+        $puestosNuevos = null;
+        if (array_key_exists('puestos', $datos)) {
+            $puestosNuevos = $this->colaboradorService->validarPuestos($datos['puestos']);
+        }
+
         if (array_key_exists('inversion', $datos)) {
             $proyecto->pro_inversion = $this->validacionService->normalizarInversion($datos['inversion']);
         }
@@ -208,10 +220,15 @@ class ProyectoCreacionService
             $this->crearPerfilesDeProyecto($proyectoId, $usuarioId, $perfilesNuevos);
         }
 
+        if ($puestosNuevos !== null) {
+            $this->colaboradorService->sincronizarPuestos($proyectoId, $puestosNuevos, $usuarioId);
+        }
+
         return [
             'proyecto_id' => $proyectoId,
             'proyecto'    => $proyecto->toArray(),
             'perfiles'    => $this->proyectoPerfilRepo->listarConHabilidadesPorProyecto($proyectoId),
+            'puestos_colaborador' => $this->colaboradorService->listarPuestosPublicos($proyectoId),
             'acciones'    => $this->proyectoAccionRepo->listarPorProyecto($proyectoId),
             'mensaje'     => 'Proyecto actualizado exitosamente'
         ];
@@ -389,6 +406,7 @@ class ProyectoCreacionService
         ))));
 
         $busca = CatalogoMatch::csvALista($datos['pro_busca'] ?? null);
+        $puestos = $this->colaboradorService->listarPuestosPublicos($proyectoId);
 
         return [
             'pro_id'             => (int)$datos['pro_id'],
@@ -402,6 +420,8 @@ class ProyectoCreacionService
             'compromiso'         => $datos['pro_compromiso'] ?? null,
             'pitch_url'          => $datos['pro_pitch_url'] ?? null,
             'inversion'          => $datos['pro_inversion'],
+            'inversion_retorno'  => $datos['pro_inversion_retorno'] ?? null,
+            'inversion_uso'      => $datos['pro_inversion_uso'] ?? null,
             'fecha_inicio'       => $datos['pro_fecha_inicio'],
             'fecha_cierre'       => $datos['pro_fecha_cierre'],
             'creador'            => [
@@ -410,6 +430,7 @@ class ProyectoCreacionService
                 'imagen' => $datos['creador_imagen'],
             ],
             'perfiles_requeridos' => $perfiles,
+            'puestos_colaborador' => $puestos,
             'acciones'            => $acciones,
             'solidez'             => $this->calcularSolidez($acciones),
             'afinidad'            => $this->afinidadService->calcular($contexto, [
@@ -426,6 +447,20 @@ class ProyectoCreacionService
                 $cuposDisponibles,
                 $yaPostulado,
                 $yaMiembro
+            ),
+            'elegibilidad_colaborador' => $this->colaboradorService->calcularElegibilidad(
+                $busca,
+                $puestos,
+                $yaPostulado,
+                $yaMiembro,
+                (bool)$ppfIdUsuario
+            ),
+            'elegibilidad_inversion' => $this->inversionService->calcularElegibilidad(
+                $busca,
+                (int)$datos['creador_id'] === $usuarioId,
+                $yaPostulado,
+                $yaMiembro,
+                $usuarioId
             ),
         ];
     }
@@ -469,6 +504,7 @@ class ProyectoCreacionService
                 $acciones = $this->proyectoAccionRepo->listarPorProyecto($proyecto->pro_id);
                 $item['acciones'] = $acciones;
                 $item['solidez']  = $this->calcularSolidez($acciones);
+                $item['puestos_colaborador'] = $this->colaboradorService->listarPuestosPublicos($proyecto->pro_id);
             }
             $proyectosArray[] = $item;
         }
@@ -494,6 +530,7 @@ class ProyectoCreacionService
         $acciones = $this->proyectoAccionRepo->listarPorProyecto($proyectoId);
         $resultado['acciones'] = $acciones;
         $resultado['solidez']  = $this->calcularSolidez($acciones);
+        $resultado['puestos_colaborador'] = $this->colaboradorService->listarPuestosPublicos($proyectoId);
 
         return $resultado;
     }
@@ -519,7 +556,7 @@ class ProyectoCreacionService
     }
 
     /**
-     * Etapa, sector, qué busca, tipo de compromiso y enlace al pitch.
+     * Etapa, sector, qué busca, tipo de compromiso, enlace al pitch y datos de inversión.
      * Solo se modifican los campos presentes en la petición.
      */
     private function aplicarSenalesMatch(Proyecto $proyecto, array $datos): void
@@ -539,6 +576,12 @@ class ProyectoCreacionService
             }
             if (array_key_exists('pitch_url', $datos)) {
                 $proyecto->pro_pitch_url = CatalogoMatch::urlPublica($datos['pitch_url'], 'El enlace del pitch');
+            }
+            if (array_key_exists('inversion_retorno', $datos)) {
+                $proyecto->pro_inversion_retorno = CatalogoMatch::valor($datos['inversion_retorno'], CatalogoMatch::TIPOS_INVERSION, 'inversion_retorno');
+            }
+            if (array_key_exists('inversion_uso', $datos)) {
+                $proyecto->pro_inversion_uso = CatalogoMatch::textoOpcional($datos['inversion_uso'], 'El uso del dinero', 300);
             }
         } catch (\InvalidArgumentException $e) {
             throw new ProyectoException($e->getMessage(), 400, null, 'DATOS_INVALIDOS');

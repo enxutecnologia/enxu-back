@@ -25,6 +25,7 @@ class ChatController
             $total = count($conversaciones);
             $payload = [
                 'total' => $total,
+                'total_no_leidos' => $this->chatService->totalNoLeidos($conversaciones),
                 'conversaciones' => $conversaciones
             ];
 
@@ -136,6 +137,18 @@ class ChatController
             Response::error(Response::mensajeSeguro($e), $e->getCode() ?: 403);
         } catch (\Throwable $e) {
             Response::error(Response::mensajeSeguro($e), 500);
+        }
+    }
+
+    public function marcarLeida(int $conversacionId): void
+    {
+        try {
+            $usuario = AutenticacionMiddleware::validar();
+            $resultado = $this->chatService->marcarLeida($conversacionId, (int)$usuario->usu_id);
+
+            Response::exito('Conversación marcada como leída', $resultado);
+        } catch (\Throwable $e) {
+            Response::error(Response::mensajeSeguro($e), Response::codigoSeguro($e));
         }
     }
 

@@ -81,6 +81,27 @@ class ConexionSolicitudRepository
         return (bool)$stmt->fetchColumn();
     }
 
+    /**
+     * true si hay una solicitud de conexión aceptada entre los dos usuarios,
+     * en cualquier dirección.
+     */
+    public function existeAceptadaEntre(int $usuarioA, int $usuarioB): bool
+    {
+        $sql = "SELECT 1 FROM conexion_solicitud
+                WHERE ((remitente_id = :a1 AND receptor_id = :b1)
+                    OR (remitente_id = :b2 AND receptor_id = :a2))
+                  AND sol_estado = :estado
+                LIMIT 1";
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute([
+            'a1' => $usuarioA, 'b1' => $usuarioB,
+            'a2' => $usuarioA, 'b2' => $usuarioB,
+            'estado' => ConexionSolicitud::ESTADO_ACEPTADA,
+        ]);
+
+        return (bool)$stmt->fetchColumn();
+    }
+
     public function listarPendientesPorReceptor(int $receptorId): array
     {
         $sql = "SELECT

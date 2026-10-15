@@ -17,14 +17,16 @@ class ProyectoMiembroRepository
 
     public function crear(ProyectoMiembro $miembro): int
     {
-        $sql = "INSERT INTO proyecto_miembro (pro_id, usu_id, hab_id, pm_estado, pm_fecha_ingreso)
-                VALUES (:pro_id, :usu_id, :hab_id, :estado, NOW())";
+        $sql = "INSERT INTO proyecto_miembro (pro_id, usu_id, hab_id, pm_tipo, ppu_id, pm_estado, pm_fecha_ingreso)
+                VALUES (:pro_id, :usu_id, :hab_id, :tipo, :ppu_id, :estado, NOW())";
 
         $stmt = $this->db->prepare($sql);
         $stmt->execute([
             'pro_id' => $miembro->pro_id,
             'usu_id' => $miembro->usu_id,
             'hab_id' => $miembro->hab_id,
+            'tipo'   => $miembro->pm_tipo,
+            'ppu_id' => $miembro->ppu_id,
             'estado' => $miembro->pm_estado
         ]);
 

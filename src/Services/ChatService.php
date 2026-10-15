@@ -9,6 +9,7 @@ use App\Models\ProyectoMensaje;
 use App\Models\ProyectoMensajeAdjunto;
 use App\Models\ProyectoPostulacion;
 use App\Repositories\PerfilRepository;
+use App\Repositories\ProyectoConversacionLecturaRepository;
 use App\Repositories\ProyectoConversacionRepository;
 use App\Repositories\ProyectoMensajeAdjuntoRepository;
 use App\Repositories\ProyectoMensajeRepository;
@@ -34,6 +35,7 @@ class ChatService
     private FcmService $fcmService;
     private ModeracionRepository $moderacionRepo;
     private ArchivoService $archivoService;
+    private ProyectoConversacionLecturaRepository $lecturaRepo;
     private \PDO $db;
 
     public function __construct()
@@ -50,6 +52,7 @@ class ChatService
         $this->fcmService = new FcmService();
         $this->moderacionRepo = new ModeracionRepository();
         $this->archivoService = new ArchivoService();
+        $this->lecturaRepo = new ProyectoConversacionLecturaRepository();
         $this->db = Database::obtenerConexion();
     }
 
@@ -60,8 +63,9 @@ class ChatService
             $this->conversacionRepo->listarEnriquecidoPorUsuario($usuarioId),
             fn(array $r) => !$this->moderacionRepo->existeBloqueoEntre($usuarioId, (int)$r['contacto_id'])
         );
+        $noLeidos = $this->lecturaRepo->contarNoLeidosPorUsuario($usuarioId);
 
-        return array_map(function (array $registro) {
+        return array_map(function (array $registro) use ($noLeidos) {
             return [
                 'pc_id'   => (int)$registro['pc_id'],
                 'proyecto' => [
@@ -79,8 +83,40 @@ class ChatService
                                                 ? (int)$registro['pc_ultimo_mensaje_tipo']
                                                 : null,
                 'pc_ultimo_mensaje_fecha'  => $registro['pc_ultimo_mensaje_fecha'],
+                'no_leidos'                => $noLeidos[(int)$registro['pc_id']] ?? 0,
             ];
         }, array_values($registros));
+    }
+
+    /**
+     * Total de no leídos del usuario (sin conversaciones bloqueadas ni cerradas).
+     */
+    public function totalNoLeidos(array $conversaciones): int
+    {
+        return array_sum(array_column($conversaciones, 'no_leidos'));
+    }
+
+    /**
+     * Marca la conversación como leída hasta su último mensaje para el usuario autenticado.
+     */
+    public function marcarLeida(int $conversacionId, int $usuarioId): array
+    {
+        $conversacion = $this->conversacionRepo->obtenerPorId($conversacionId);
+        if (!$conversacion) {
+            throw new ChatException('La conversación no existe', 404);
+        }
+
+        if (!$this->usuarioParticipaEnConversacion($usuarioId, $conversacion)) {
+            throw new ChatException('No participas en esta conversación', 403);
+        }
+
+        $this->lecturaRepo->marcarLeida($conversacionId, $usuarioId, $this->lecturaRepo->ultimoMensajeId($conversacionId));
+
+        return [
+            'pc_id'           => $conversacionId,
+            'no_leidos'       => 0,
+            'total_no_leidos' => $this->totalNoLeidos($this->obtenerConversaciones($usuarioId)),
+        ];
     }
 
     public function obtenerMensajes(int $conversacionId, int $usuarioId, int $limite = 50, int $offset = 0): array
@@ -232,6 +268,9 @@ class ChatService
                 date('Y-m-d H:i:s'),
                 $usuarioId
             );
+
+            // Lo que uno mismo envía nunca cuenta como no leído
+            $this->lecturaRepo->marcarLeida($conversacionId, $usuarioId, $mensajeId);
 
             $this->db->commit();
 

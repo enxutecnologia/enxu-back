@@ -71,12 +71,30 @@ class FcmService
         }
     }
 
-    public function notificarNuevaPostulacion(int $receptorId, string $postulanteName, string $proyectoTitulo, int $postulacionId): void
-    {
+    public function notificarNuevaPostulacion(
+        int $receptorId,
+        string $postulanteName,
+        string $proyectoTitulo,
+        int $postulacionId,
+        string $tipoPostulacion = 'socio',
+        ?string $detalle = null
+    ): void {
         $tokens = $this->dispositivoRepo->obtenerTokensPorUsuario($receptorId);
 
         if (empty($tokens) || empty($this->projectId) || empty($this->credencialesPath)) {
             return;
+        }
+
+        // $detalle: nombre del puesto (colaborador) o monto ya formateado (inversionista)
+        if ($tipoPostulacion === 'colaborador') {
+            $titulo = 'Nuevo colaborador';
+            $cuerpo = "$postulanteName quiere colaborar" . ($detalle ? " como \"$detalle\"" : '') . " en \"$proyectoTitulo\"";
+        } elseif ($tipoPostulacion === 'inversionista') {
+            $titulo = 'Nueva oferta de inversión';
+            $cuerpo = "$postulanteName quiere invertir" . ($detalle ? " $detalle" : '') . " en tu proyecto \"$proyectoTitulo\"";
+        } else {
+            $titulo = 'Nueva postulación';
+            $cuerpo = "$postulanteName se postuló a tu proyecto \"$proyectoTitulo\"";
         }
 
         foreach ($tokens as $token) {
@@ -84,12 +102,13 @@ class FcmService
                 'message' => [
                     'token'        => $token,
                     'notification' => [
-                        'title' => 'Nueva postulación',
-                        'body'  => "$postulanteName se postuló a tu proyecto \"$proyectoTitulo\"",
+                        'title' => $titulo,
+                        'body'  => $cuerpo,
                     ],
                     'data' => [
-                        'tipo'           => 'nueva_postulacion',
-                        'postulacion_id' => (string)$postulacionId,
+                        'tipo'             => 'nueva_postulacion',
+                        'postulacion_id'   => (string)$postulacionId,
+                        'tipo_postulacion' => $tipoPostulacion,
                     ],
                     'android' => [
                         'notification' => ['sound' => 'default'],

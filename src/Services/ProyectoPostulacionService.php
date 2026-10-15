@@ -13,6 +13,7 @@ use App\Models\{
     ProyectoPostulacion
 };
 use App\Repositories\{
+    ModeracionRepository,
     PerfilHabilidadRepository,
     PerfilProfesionalRepository,
     PerfilRepository,
@@ -20,6 +21,7 @@ use App\Repositories\{
     ProyectoMiembroRepository,
     ProyectoPerfilRepository,
     ProyectoPostulacionRepository,
+    ProyectoPuestoRepository,
     ProyectoRepository,
     UsuarioRepository
 };
@@ -30,6 +32,7 @@ class ProyectoPostulacionService
 {
     private ProyectoRepository $proyectoRepo;
     private ProyectoPostulacionRepository $proyectoPostulacionRepo;
+    private ProyectoPuestoRepository $proyectoPuestoRepo;
     private ProyectoMiembroRepository $proyectoMiembroRepo;
     private ProyectoPerfilRepository $proyectoPerfilRepo;
     private ProyectoConversacionRepository $proyectoConversacionRepo;
@@ -44,6 +47,7 @@ class ProyectoPostulacionService
     {
         $this->proyectoRepo = new ProyectoRepository();
         $this->proyectoPostulacionRepo = new ProyectoPostulacionRepository();
+        $this->proyectoPuestoRepo = new ProyectoPuestoRepository();
         $this->proyectoMiembroRepo = new ProyectoMiembroRepository();
         $this->proyectoPerfilRepo = new ProyectoPerfilRepository();
         $this->proyectoConversacionRepo = new ProyectoConversacionRepository();
@@ -170,7 +174,11 @@ class ProyectoPostulacionService
                 'postulacion' => [
                     'ppo_id' => (int)$postulacion['ppo_id'],
                     'proyecto_id' => (int)$postulacion['pro_id'],
-                    'hab_id' => (int)$postulacion['hab_id'],
+                    'hab_id' => isset($postulacion['hab_id']) ? (int)$postulacion['hab_id'] : null,
+                    'tipo' => $postulacion['ppo_tipo'] ?? ProyectoColaboradorService::TIPO_SOCIO,
+                    'puesto' => $postulacion['ppu_nombre'] ?? null,
+                    'mensaje' => $postulacion['ppo_mensaje'] ?? null,
+                    'monto' => isset($postulacion['ppo_monto']) ? (float)$postulacion['ppo_monto'] : null,
                     'estado' => (int)$postulacion['ppo_estado'],
                     'fecha' => $postulacion['ppo_fecha'],
                     'proyecto' => [
@@ -229,7 +237,11 @@ class ProyectoPostulacionService
                 'postulacion_id' => (int)$postulacion['ppo_id'],
                 'estado'         => $estados[(int)$postulacion['ppo_estado']] ?? 'pendiente',
                 'fecha'          => $postulacion['ppo_fecha'],
-                'hab_id'         => (int)$postulacion['hab_id'],
+                'hab_id'         => isset($postulacion['hab_id']) ? (int)$postulacion['hab_id'] : null,
+                'tipo'           => $postulacion['ppo_tipo'] ?? ProyectoColaboradorService::TIPO_SOCIO,
+                'puesto'         => $postulacion['ppu_nombre'] ?? null,
+                'mensaje'        => $postulacion['ppo_mensaje'] ?? null,
+                'monto'          => isset($postulacion['ppo_monto']) ? (float)$postulacion['ppo_monto'] : null,
                 'postulante'     => $postulante,
             ];
         }, $postulaciones);
@@ -256,11 +268,67 @@ class ProyectoPostulacionService
                     'imagen' => $registro['pro_imagen'],
                 ],
                 'estado' => $estados[(int)$registro['ppo_estado']] ?? 'pendiente',
+                'tipo'   => $registro['ppo_tipo'] ?? ProyectoColaboradorService::TIPO_SOCIO,
+                'puesto' => $registro['ppu_nombre'] ?? null,
+                'monto'  => isset($registro['ppo_monto']) ? (float)$registro['ppo_monto'] : null,
                 'fecha'  => $registro['ppo_fecha'],
             ];
         }, $registros);
 
         return ['datos' => $datos];
+    }
+
+    /**
+     * Constelación: creadores que aceptaron mis postulaciones, agrupados.
+     * Cada creador trae los proyectos a los que me uní y el tipo de cada unión
+     * (socio | colaborador | inversionista). Se ocultan los creadores con bloqueo.
+     */
+    public function obtenerConstelacion(int $usuarioId): array
+    {
+        $this->validacionService->validarUsuario($usuarioId);
+
+        $moderacionRepo = new ModeracionRepository();
+        $nodos = [];
+
+        foreach ($this->proyectoPostulacionRepo->listarAceptadasConCreador($usuarioId) as $fila) {
+            $creadorId = (int)$fila['creador_id'];
+
+            if (!isset($nodos[$creadorId])) {
+                if ($moderacionRepo->existeBloqueoEntre($usuarioId, $creadorId)) {
+                    $nodos[$creadorId] = null;
+                    continue;
+                }
+                $nombre = trim((string)$fila['creador_nombre']);
+                $nodos[$creadorId] = [
+                    'creador' => [
+                        'usu_id'             => $creadorId,
+                        'nombre'             => $nombre !== '' ? $nombre : 'Usuario de ENXU',
+                        'imagen'             => $fila['creador_imagen'],
+                        'titulo_profesional' => $fila['creador_titulo'],
+                    ],
+                    'tipos'   => [],
+                    'uniones' => [],
+                ];
+            }
+            if ($nodos[$creadorId] === null) {
+                continue;
+            }
+
+            $tipo = $fila['ppo_tipo'] ?: ProyectoColaboradorService::TIPO_SOCIO;
+            $nodos[$creadorId]['uniones'][] = [
+                'postulacion_id' => (int)$fila['ppo_id'],
+                'pro_id'         => (int)$fila['pro_id'],
+                'titulo'         => $fila['pro_titulo'],
+                'tipo'           => $tipo,
+                'puesto'         => $fila['ppu_nombre'],
+                'monto'          => $fila['ppo_monto'] !== null ? (float)$fila['ppo_monto'] : null,
+            ];
+            if (!in_array($tipo, $nodos[$creadorId]['tipos'], true)) {
+                $nodos[$creadorId]['tipos'][] = $tipo;
+            }
+        }
+
+        return array_values(array_filter($nodos));
     }
 
     public function gestionarPostulacion(array $datos, int $usuarioId): array
@@ -306,6 +374,14 @@ class ProyectoPostulacionService
 
         if ($this->proyectoMiembroRepo->existeMiembro($proyectoId, $postulanteId)) {
             throw new PostulacionInvalidaException('El postulante ya forma parte del proyecto', ['postulacion_id' => $postulacionId]);
+        }
+
+        $tipo = $detalle['ppo_tipo'] ?? ProyectoColaboradorService::TIPO_SOCIO;
+        if ($tipo === ProyectoColaboradorService::TIPO_COLABORADOR) {
+            return $this->aceptarColaborador($detalle, $usuarioId);
+        }
+        if ($tipo === ProyectoInversionService::TIPO_INVERSIONISTA) {
+            return $this->aceptarInversionista($detalle, $usuarioId);
         }
 
         $perfilPostulante = $this->perfilRepo->obtenerPorUsuario($postulanteId);
@@ -367,6 +443,122 @@ class ProyectoPostulacionService
                 ],
                 'conversacion_id' => $conversacionId,
                 'cupos_disponibles' => $cuposRestantes
+            ];
+        } catch (\Throwable $e) {
+            $this->db->rollBack();
+            throw $e;
+        }
+    }
+
+    /**
+     * Los colaboradores ocupan cupos de su puesto (proyecto_puesto), no de los perfiles de socio,
+     * y llenar un puesto no cierra el proyecto.
+     */
+    private function aceptarColaborador(array $detalle, int $usuarioId): array
+    {
+        $postulacionId = (int)$detalle['ppo_id'];
+        $proyectoId = (int)$detalle['pro_id'];
+        $postulanteId = (int)$detalle['usu_id'];
+        $ppuId = isset($detalle['ppu_id']) ? (int)$detalle['ppu_id'] : 0;
+
+        $puesto = $ppuId > 0 ? $this->proyectoPuestoRepo->buscarPorId($ppuId) : null;
+        if (!$puesto || $puesto->ppu_estado !== 1) {
+            throw new PostulacionInvalidaException('El puesto de esta postulación ya no está disponible', ['postulacion_id' => $postulacionId]);
+        }
+
+        if ($puesto->cuposDisponibles() <= 0) {
+            throw new CupoInvalidoException('No hay cupos disponibles en el puesto', ['ppu_id' => $ppuId]);
+        }
+
+        $this->db->beginTransaction();
+        try {
+            $miembro = new ProyectoMiembro();
+            $miembro->pro_id = $proyectoId;
+            $miembro->usu_id = $postulanteId;
+            $miembro->hab_id = (int)$detalle['hab_id'];
+            $miembro->pm_tipo = ProyectoColaboradorService::TIPO_COLABORADOR;
+            $miembro->ppu_id = $ppuId;
+            $miembro->pm_estado = 1;
+
+            $this->proyectoMiembroRepo->crear($miembro);
+
+            if (!$this->proyectoPuestoRepo->incrementarCuposOcupados($ppuId)) {
+                throw new CupoInvalidoException('No fue posible reservar el cupo del puesto', ['ppu_id' => $ppuId]);
+            }
+
+            $this->proyectoPostulacionRepo->actualizarEstado($postulacionId, ProyectoPostulacion::ESTADO_ACEPTADO, $usuarioId);
+
+            $conversacionId = $this->asegurarConversacionProyecto(
+                $proyectoId,
+                (int)$detalle['propietario_id'],
+                $postulanteId,
+                $usuarioId
+            );
+
+            $this->db->commit();
+
+            return [
+                'postulacion_id' => $postulacionId,
+                'estado' => ProyectoPostulacion::ESTADO_ACEPTADO,
+                'tipo' => ProyectoColaboradorService::TIPO_COLABORADOR,
+                'miembro' => [
+                    'pro_id' => $proyectoId,
+                    'usu_id' => $postulanteId,
+                    'hab_id' => (int)$detalle['hab_id'],
+                    'ppu_id' => $ppuId,
+                ],
+                'conversacion_id' => $conversacionId,
+                'cupos_disponibles' => $puesto->cuposDisponibles() - 1
+            ];
+        } catch (\Throwable $e) {
+            $this->db->rollBack();
+            throw $e;
+        }
+    }
+
+    /**
+     * Los inversionistas no consumen cupos ni cierran el proyecto; solo se vuelven miembros
+     * y se abre el chat con el creador.
+     */
+    private function aceptarInversionista(array $detalle, int $usuarioId): array
+    {
+        $postulacionId = (int)$detalle['ppo_id'];
+        $proyectoId = (int)$detalle['pro_id'];
+        $postulanteId = (int)$detalle['usu_id'];
+
+        $this->db->beginTransaction();
+        try {
+            $miembro = new ProyectoMiembro();
+            $miembro->pro_id = $proyectoId;
+            $miembro->usu_id = $postulanteId;
+            $miembro->hab_id = null;
+            $miembro->pm_tipo = ProyectoInversionService::TIPO_INVERSIONISTA;
+            $miembro->pm_estado = 1;
+
+            $this->proyectoMiembroRepo->crear($miembro);
+
+            $this->proyectoPostulacionRepo->actualizarEstado($postulacionId, ProyectoPostulacion::ESTADO_ACEPTADO, $usuarioId);
+
+            $conversacionId = $this->asegurarConversacionProyecto(
+                $proyectoId,
+                (int)$detalle['propietario_id'],
+                $postulanteId,
+                $usuarioId
+            );
+
+            $this->db->commit();
+
+            return [
+                'postulacion_id' => $postulacionId,
+                'estado' => ProyectoPostulacion::ESTADO_ACEPTADO,
+                'tipo' => ProyectoInversionService::TIPO_INVERSIONISTA,
+                'miembro' => [
+                    'pro_id' => $proyectoId,
+                    'usu_id' => $postulanteId,
+                    'hab_id' => null,
+                ],
+                'monto' => isset($detalle['ppo_monto']) ? (float)$detalle['ppo_monto'] : null,
+                'conversacion_id' => $conversacionId,
             ];
         } catch (\Throwable $e) {
             $this->db->rollBack();

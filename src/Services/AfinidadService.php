@@ -55,7 +55,7 @@ class AfinidadService
             'ppf_id'      => $perfil && $perfil->ppf_id ? (int)$perfil->ppf_id : null,
             'ciu_id'      => $perfil && $perfil->ciu_id ? (int)$perfil->ciu_id : null,
             'remoto'      => $perfil && $perfil->per_remoto !== null ? (int)$perfil->per_remoto : null,
-            'objetivo'    => $perfil ? $perfil->per_objetivo : null,
+            'objetivo'    => $perfil ? CatalogoMatch::objetivoVigente($perfil->per_objetivo) : null,
             'sectores'    => $perfil instanceof Perfil ? $perfil->sectoresComoLista() : [],
             'habilidades' => array_values(array_unique($habilidades)),
         ];

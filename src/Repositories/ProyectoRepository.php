@@ -17,10 +17,12 @@ class ProyectoRepository
 
     public function crear(Proyecto $proyecto): int
     {
-        $sql = "INSERT INTO proyecto (usu_id, pro_titulo, pro_descripcion, pro_imagen, pro_inversion, pro_ciudad_id, 
+        $sql = "INSERT INTO proyecto (usu_id, pro_titulo, pro_descripcion, pro_imagen, pro_inversion,
+                pro_inversion_retorno, pro_inversion_uso, pro_ciudad_id,
                 pro_remoto, pro_etapa, pro_sector, pro_busca, pro_compromiso, pro_pitch_url,
-                pro_estado, pro_fecha_inicio, creado_por, creado_fecha) 
-                VALUES (:usu_id, :pro_titulo, :pro_descripcion, :pro_imagen, :pro_inversion, :pro_ciudad_id, 
+                pro_estado, pro_fecha_inicio, creado_por, creado_fecha)
+                VALUES (:usu_id, :pro_titulo, :pro_descripcion, :pro_imagen, :pro_inversion,
+                :pro_inversion_retorno, :pro_inversion_uso, :pro_ciudad_id,
                 :pro_remoto, :pro_etapa, :pro_sector, :pro_busca, :pro_compromiso, :pro_pitch_url,
                 :pro_estado, :pro_fecha_inicio, :creado_por, :creado_fecha)";
 
@@ -31,6 +33,8 @@ class ProyectoRepository
             'pro_descripcion' => $proyecto->pro_descripcion,
             'pro_imagen' => $proyecto->pro_imagen,
             'pro_inversion' => $proyecto->pro_inversion,
+            'pro_inversion_retorno' => $proyecto->pro_inversion_retorno,
+            'pro_inversion_uso' => $proyecto->pro_inversion_uso,
             'pro_ciudad_id' => $proyecto->pro_ciudad_id,
             'pro_remoto' => $proyecto->pro_remoto ? 1 : 0,
             'pro_etapa' => $proyecto->pro_etapa,
@@ -101,7 +105,8 @@ class ProyectoRepository
     public function actualizar(Proyecto $proyecto): bool
     {
         $sql = "UPDATE proyecto SET pro_titulo = :pro_titulo, pro_descripcion = :pro_descripcion, 
-                pro_imagen = :pro_imagen, pro_inversion = :pro_inversion, pro_ciudad_id = :pro_ciudad_id, pro_remoto = :pro_remoto, 
+                pro_imagen = :pro_imagen, pro_inversion = :pro_inversion,
+                pro_inversion_retorno = :pro_inversion_retorno, pro_inversion_uso = :pro_inversion_uso, pro_ciudad_id = :pro_ciudad_id, pro_remoto = :pro_remoto, 
                 pro_etapa = :pro_etapa, pro_sector = :pro_sector, pro_busca = :pro_busca,
                 pro_compromiso = :pro_compromiso, pro_pitch_url = :pro_pitch_url,
                 pro_estado = :pro_estado, pro_fecha_inicio = :pro_fecha_inicio, 
@@ -114,6 +119,8 @@ class ProyectoRepository
             'pro_descripcion' => $proyecto->pro_descripcion,
             'pro_imagen' => $proyecto->pro_imagen,
             'pro_inversion' => $proyecto->pro_inversion,
+            'pro_inversion_retorno' => $proyecto->pro_inversion_retorno,
+            'pro_inversion_uso' => $proyecto->pro_inversion_uso,
             'pro_ciudad_id' => $proyecto->pro_ciudad_id,
             'pro_remoto' => $proyecto->pro_remoto ? 1 : 0,
             'pro_etapa' => $proyecto->pro_etapa,

@@ -14,8 +14,13 @@ class CatalogoMatch
         'inversion' => 'Busco inversión',
         'invertir'  => 'Quiero invertir en proyectos',
         'colaborar' => 'Quiero colaborar en proyectos',
-        'mentor'    => 'Quiero ser mentor',
     ];
+
+    /**
+     * Valores que existieron y se retiraron. Pueden seguir guardados en la base:
+     * al leerlos se ignoran y al guardar se descartan en silencio (sin error).
+     */
+    public const VALORES_RETIRADOS = ['mentor'];
 
     public const SECTORES = [
         'tecnologia'   => 'Tecnología / Software',
@@ -45,9 +50,8 @@ class CatalogoMatch
     /** Qué busca el proyecto */
     public const BUSCA = [
         'socio'       => 'Socio',
-        'inversion'   => 'Inversión',
+        'inversion'   => 'Inversionista',
         'colaborador' => 'Colaborador',
-        'mentor'      => 'Mentor',
     ];
 
     public const COMPROMISOS = [
@@ -55,6 +59,22 @@ class CatalogoMatch
         'pago'       => 'Pago',
         'voluntario' => 'Voluntario',
         'mixto'      => 'Mixto',
+    ];
+
+    /** Qué ofrece el proyecto a cambio de la inversión / qué tipo prefiere el inversionista */
+    public const TIPOS_INVERSION = [
+        'participacion' => 'Participación en el proyecto',
+        'prestamo'      => 'Préstamo con retorno',
+        'mixto'         => 'Mixto',
+    ];
+
+    /** Rango de inversión del perfil de inversionista (soles) */
+    public const RANGOS_INVERSION = [
+        'hasta_5k' => 'Hasta S/5,000',
+        '5k_20k'   => 'S/5,000 – 20,000',
+        '20k_50k'  => 'S/20,000 – 50,000',
+        '50k_100k' => 'S/50,000 – 100,000',
+        'mas_100k' => 'Más de S/100,000',
     ];
 
     /**
@@ -67,7 +87,6 @@ class CatalogoMatch
         'inversion' => [],
         'invertir'  => ['inversion'],
         'colaborar' => ['colaborador', 'socio'],
-        'mentor'    => ['mentor'],
     ];
 
     /** Texto del motivo de afinidad cuando el objetivo del usuario coincide con lo que busca el proyecto */
@@ -75,7 +94,6 @@ class CatalogoMatch
         'socio'     => 'Buscan un socio, igual que tú',
         'invertir'  => 'Buscan inversión y tú quieres invertir',
         'colaborar' => 'Buscan colaboradores como tú',
-        'mentor'    => 'Buscan un mentor y tú quieres serlo',
     ];
 
     public static function todo(): array
@@ -86,11 +104,14 @@ class CatalogoMatch
             'etapas'      => self::comoLista(self::ETAPAS),
             'busca'       => self::comoLista(self::BUSCA),
             'compromisos' => self::comoLista(self::COMPROMISOS),
+            'tipos_inversion'  => self::comoLista(self::TIPOS_INVERSION),
+            'rangos_inversion' => self::comoLista(self::RANGOS_INVERSION),
         ];
     }
 
     /**
      * Valida un valor único; null o '' se devuelven como null.
+     * Un valor retirado (VALORES_RETIRADOS) también se devuelve como null, sin error.
      */
     public static function valor($valor, array $permitidos, string $campo): ?string
     {
@@ -99,6 +120,9 @@ class CatalogoMatch
         }
 
         $valor = strtolower(trim((string)$valor));
+        if (in_array($valor, self::VALORES_RETIRADOS, true)) {
+            return null;
+        }
         if (!array_key_exists($valor, $permitidos)) {
             throw new \InvalidArgumentException("Valor no válido para {$campo}: {$valor}");
         }
@@ -139,13 +163,27 @@ class CatalogoMatch
         return $limpios ? implode(',', array_keys($limpios)) : null;
     }
 
+    /**
+     * Lista guardada como CSV, sin valores retirados.
+     */
     public static function csvALista(?string $csv): array
     {
         if (!$csv) {
             return [];
         }
 
-        return array_values(array_filter(array_map('trim', explode(',', $csv))));
+        return array_values(array_filter(
+            array_map('trim', explode(',', $csv)),
+            fn($v) => $v !== '' && !in_array($v, self::VALORES_RETIRADOS, true)
+        ));
+    }
+
+    /**
+     * Objetivo del perfil si sigue vigente; null si está vacío o fue retirado.
+     */
+    public static function objetivoVigente(?string $objetivo): ?string
+    {
+        return ($objetivo !== null && array_key_exists($objetivo, self::OBJETIVOS)) ? $objetivo : null;
     }
 
     /**
@@ -180,6 +218,29 @@ class CatalogoMatch
         }
 
         return $url;
+    }
+
+    /**
+     * Texto libre opcional: null o '' se devuelven como null.
+     */
+    public static function textoOpcional($valor, string $campo, int $maximo): ?string
+    {
+        if ($valor === null) {
+            return null;
+        }
+        if (!is_string($valor)) {
+            throw new \InvalidArgumentException("{$campo} debe ser texto");
+        }
+
+        $valor = trim($valor);
+        if ($valor === '') {
+            return null;
+        }
+        if (mb_strlen($valor) > $maximo) {
+            throw new \InvalidArgumentException("{$campo} no puede exceder {$maximo} caracteres");
+        }
+
+        return $valor;
     }
 
     private static function comoLista(array $mapa): array

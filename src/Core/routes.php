@@ -4,9 +4,11 @@ use App\Core\Router;
 use App\Core\Response;
 use App\Controllers\AutenticacionController;
 use App\Controllers\PerfilController;
+use App\Controllers\PerfilCvController;
 use App\Controllers\PerfilPortafolioController;
 use App\Controllers\PerfilProfesionalController;
 use App\Controllers\PerfilHabilidadController;
+use App\Controllers\PerfilInversionistaController;
 use App\Controllers\ProyectoController;
 use App\Controllers\ChatController;
 use App\Controllers\RecuperacionPasswordController;
@@ -160,6 +162,35 @@ function registrarRutas(Router $router): void
         $controller->guardar();
     });
 
+    // CV PROFESIONAL (seccion: experiencia | educacion | idiomas)
+    $router->get($prefijo . '/usuarios/{id}/cv', function(string $id) {
+        $controller = new PerfilCvController();
+        $controller->obtenerDe((int)$id);
+    });
+
+    $router->get($prefijo . '/perfil/cv', function() {
+        $controller = new PerfilCvController();
+        $controller->obtenerMio();
+    });
+
+    $router->post($prefijo . '/perfil/cv/{seccion}', function(string $seccion) {
+        limitarEscritura('perfil_cv', 60, 3600);
+        $controller = new PerfilCvController();
+        $controller->crear($seccion);
+    });
+
+    $router->put($prefijo . '/perfil/cv/{seccion}/{id}', function(string $seccion, string $id) {
+        limitarEscritura('perfil_cv', 60, 3600);
+        $controller = new PerfilCvController();
+        $controller->actualizar($seccion, (int)$id);
+    });
+
+    $router->delete($prefijo . '/perfil/cv/{seccion}/{id}', function(string $seccion, string $id) {
+        limitarEscritura('perfil_cv', 60, 3600);
+        $controller = new PerfilCvController();
+        $controller->eliminar($seccion, (int)$id);
+    });
+
     $router->get($prefijo . '/perfil-profesional', function() {
         $controller = new PerfilProfesionalController();
         $controller->listar();
@@ -178,6 +209,17 @@ function registrarRutas(Router $router): void
     $router->put($prefijo . '/perfil/habilidades', function() {
         $controller = new PerfilHabilidadController();
         $controller->actualizar();
+    });
+
+    $router->get($prefijo . '/perfil/inversionista', function() {
+        $controller = new PerfilInversionistaController();
+        $controller->obtener();
+    });
+
+    $router->put($prefijo . '/perfil/inversionista', function() {
+        limitarEscritura('perfil_inversionista', 20, 3600);
+        $controller = new PerfilInversionistaController();
+        $controller->guardar();
     });
 
     $router->get($prefijo . '/perfil/portafolio', function() {
@@ -252,6 +294,11 @@ function registrarRutas(Router $router): void
         $controller->postulantesDeProyecto((int)$id);
     });
 
+    $router->get($prefijo . '/postulaciones/aceptadas', function() {
+        $controller = new ProyectoController();
+        $controller->constelacion();
+    });
+
     $router->get($prefijo . '/postulaciones/mis-postulaciones', function() {
         $controller = new ProyectoController();
         $controller->misPostulaciones();
@@ -261,6 +308,23 @@ function registrarRutas(Router $router): void
         limitarEscritura('proyectos_postular', 30, 3600);
         $controller = new ProyectoController();
         $controller->postularse();
+    });
+
+    $router->post($prefijo . '/proyectos/postular-colaborador', function() {
+        limitarEscritura('proyectos_postular', 30, 3600);
+        $controller = new ProyectoController();
+        $controller->postularColaborador();
+    });
+
+    $router->post($prefijo . '/proyectos/ofrecer-inversion', function() {
+        limitarEscritura('proyectos_postular', 30, 3600);
+        $controller = new ProyectoController();
+        $controller->ofrecerInversion();
+    });
+
+    $router->get($prefijo . '/proyectos/{id}/puestos-colaborador', function(string $id) {
+        $controller = new ProyectoController();
+        $controller->opcionesColaborador((int)$id);
     });
 
     $router->get($prefijo . '/proyectos/postulaciones', function() {
@@ -352,6 +416,12 @@ function registrarRutas(Router $router): void
         limitarEscritura('chat_imagen', 10, 60);
         $controller = new ChatController();
         $controller->enviarMensajeImagen();
+    });
+
+    $router->put($prefijo . '/chat/conversaciones/{id}/leida', function(string $id) {
+        limitarEscritura('chat_leida', 120, 60);
+        $controller = new ChatController();
+        $controller->marcarLeida((int)$id);
     });
 
     $router->delete($prefijo . '/chat/conversaciones/{id}', function(string $id) {
