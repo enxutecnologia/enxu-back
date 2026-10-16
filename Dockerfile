@@ -44,6 +44,14 @@ RUN a2enmod rewrite headers \
         echo '        Require all denied'; \
         echo '    </FilesMatch>'; \
         echo '</Directory>'; \
+        echo '# Misma protección para uploads servidos por la ruta /enxu_back/public/'; \
+        echo '<Directory ${APACHE_DOCUMENT_ROOT}/enxu_back/public/uploads>'; \
+        echo '    Options -Indexes -ExecCGI'; \
+        echo '    php_admin_flag engine off'; \
+        echo '    <FilesMatch "\.(php|phtml|php\d|phar|pl|py|cgi|sh|html?|svg|js)$">'; \
+        echo '        Require all denied'; \
+        echo '    </FilesMatch>'; \
+        echo '</Directory>'; \
     } > /etc/apache2/conf-available/enxu.conf \
     && a2enconf enxu
 
@@ -63,7 +71,12 @@ RUN composer dump-autoload --no-dev --optimize --classmap-authoritative \
     && touch .env \
     && mkdir -p public/uploads/chat public/uploads/perfil public/uploads/portafolio public/uploads/proyectos storage \
     && chown -R www-data:www-data public/uploads storage \
-    && chmod -R 775 public/uploads
+    && chmod -R 775 public/uploads \
+    # La app y los correos usan URLs con /enxu_back/public/ (como en el hosting
+    # de cPanel). Este enlace sirve esa misma ruta para fotos y páginas
+    # (recuperar, privacidad, términos); la API ya funcionaba por index.php.
+    && mkdir -p public/enxu_back \
+    && ln -sfn /var/www/html/public public/enxu_back/public
 
 VOLUME ["/var/www/html/public/uploads", "/var/www/html/storage"]
 
