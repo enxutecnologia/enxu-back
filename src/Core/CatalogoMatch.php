@@ -204,6 +204,23 @@ class CatalogoMatch
     }
 
     /**
+     * Acepta solo URLs https de Computrabajo (pe.computrabajo.com, computrabajo.com.ar, ...).
+     */
+    public static function urlComputrabajo($url): ?string
+    {
+        if ($url === null || trim((string)$url) === '') {
+            return null;
+        }
+
+        $url = trim((string)$url);
+        if (mb_strlen($url) > 255 || !preg_match('#^https://([a-z]{2,3}\.)?computrabajo\.com(\.[a-z]{2})?/\S+$#i', $url)) {
+            throw new \InvalidArgumentException('El enlace de Computrabajo no es válido (debe empezar con https:// y ser de computrabajo.com)');
+        }
+
+        return $url;
+    }
+
+    /**
      * URL pública https (pitch en video, deck en PDF, etc.).
      */
     public static function urlPublica($url, string $campo): ?string
