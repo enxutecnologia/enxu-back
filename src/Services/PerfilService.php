@@ -88,7 +88,7 @@ class PerfilService
     }
 
     /**
-     * Objetivo, sectores, horas disponibles, LinkedIn y Computrabajo: solo se modifican si vienen en la petición.
+     * Objetivo, sectores, horas disponibles y LinkedIn: solo se modifican si vienen en la petición.
      */
     private function aplicarSenalesMatch(Perfil $perfil, array $datos): void
     {
@@ -113,19 +113,8 @@ class PerfilService
             }
         }
 
-        $cambiaEnlaces = array_key_exists('per_linkedin', $datos) || array_key_exists('per_computrabajo', $datos);
-
         if (array_key_exists('per_linkedin', $datos)) {
             $perfil->per_linkedin = CatalogoMatch::urlLinkedin($datos['per_linkedin']);
-        }
-
-        if (array_key_exists('per_computrabajo', $datos)) {
-            $perfil->per_computrabajo = CatalogoMatch::urlComputrabajo($datos['per_computrabajo']);
-        }
-
-        // Al guardar enlaces profesionales debe quedar al menos uno (LinkedIn o Computrabajo)
-        if ($cambiaEnlaces && $perfil->per_linkedin === null && $perfil->per_computrabajo === null) {
-            throw new \InvalidArgumentException('Agrega tu enlace de LinkedIn o de Computrabajo');
         }
     }
 

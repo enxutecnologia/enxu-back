@@ -1777,7 +1777,7 @@ En `GET /usuarios/{id}/perfil`, `inversionista` es `null` si no está activo (lo
 
 **Perfil** (`POST /perfil`, todos opcionales):
 `per_objetivo` (`socio|inversion|invertir|colaborar`), `per_sectores` (lista, máx. 3),
-`per_horas_semana` (1-80), `per_linkedin` (URL https de linkedin.com), `per_computrabajo` (URL https de computrabajo.com). Si se envía alguno de los dos enlaces, debe quedar al menos uno.
+`per_horas_semana` (1-80), `per_linkedin` (URL https de linkedin.com).
 
 El valor `mentor` se retiró (oct 2026). Si llega al guardar se descarta sin error, y si está
 guardado en la base se ignora al leer (`objetivo` sale `null`, `busca` sale sin `mentor`).
@@ -1803,7 +1803,7 @@ Se devuelven como `pro_inversion_retorno` / `pro_inversion_uso` en el proyecto p
 Pesos: perfil 35, habilidades 20, objetivo↔busca 20, sector 15, ubicación/remoto 10.
 `/proyectos/todos` ahora se ordena por afinidad (desc). `/proyectos/compatibles` incluye proyectos remotos aunque el usuario no tenga ciudad.
 
-`GET /perfil/resumen` añade `perfil.objetivo|sectores|horas_semana|linkedin|computrabajo|remoto` y `completitud: {porcentaje, pendientes[]}`.
+`GET /perfil/resumen` añade `perfil.objetivo|sectores|horas_semana|linkedin|remoto` y `completitud: {porcentaje, pendientes[]}`.
 `GET /usuarios/{id}/perfil` **ya no devuelve el email** del usuario.
 
 ### Recomendaciones semanales (cron)

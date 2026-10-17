@@ -92,7 +92,6 @@ class PerfilResumenService
                 'sectores' => $perfil ? $perfil->sectoresComoLista() : [],
                 'horas_semana' => $perfil ? $perfil->per_horas_semana : null,
                 'linkedin' => $perfil ? $perfil->per_linkedin : null,
-                'computrabajo' => $perfil ? $perfil->per_computrabajo : null,
             ],
             'completitud' => $this->calcularCompletitud($perfil, $habilidades, $portafolios),
             'perfil_profesional' => $perfilProfesional ? $perfilProfesional->toArray() : null,
@@ -122,7 +121,7 @@ class PerfilResumenService
             'objetivo'           => ['peso' => 15, 'ok' => $perfil && CatalogoMatch::objetivoVigente($perfil->per_objetivo) !== null, 'texto' => 'Indica qué buscas en ENXU'],
             'ciudad'             => ['peso' => 10, 'ok' => $perfil && !empty($perfil->ciu_id), 'texto' => 'Registra tu ciudad'],
             'portafolio'         => ['peso' => 10, 'ok' => count($portafolios) > 0, 'texto' => 'Agrega una experiencia a tu portafolio'],
-            'linkedin'           => ['peso' => 5,  'ok' => $perfil && (!empty($perfil->per_linkedin) || !empty($perfil->per_computrabajo)), 'texto' => 'Vincula tu LinkedIn o Computrabajo'],
+            'linkedin'           => ['peso' => 5,  'ok' => $perfil && !empty($perfil->per_linkedin), 'texto' => 'Vincula tu perfil de LinkedIn'],
         ];
 
         $porcentaje = 0;

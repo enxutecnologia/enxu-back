@@ -24,7 +24,6 @@ class Perfil
     public ?string $per_sectores = null;
     public ?int $per_horas_semana = null;
     public ?string $per_linkedin = null;
-    public ?string $per_computrabajo = null;
     public ?int $ciu_id = null;
     public ?string $creado_fecha = null;
     public ?string $actualizado_fecha = null;
@@ -76,7 +75,6 @@ class Perfil
             'per_sectores' => $this->sectoresComoLista(),
             'per_horas_semana' => $this->per_horas_semana,
             'per_linkedin' => $this->per_linkedin,
-            'per_computrabajo' => $this->per_computrabajo,
             'ciu_id' => $this->ciu_id,
             'creado_fecha' => $this->creado_fecha,
             'actualizado_fecha' => $this->actualizado_fecha

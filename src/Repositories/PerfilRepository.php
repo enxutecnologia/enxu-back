@@ -35,9 +35,9 @@ class PerfilRepository
     {
         $sql = "INSERT INTO perfil (usu_id, per_nombres, per_ape_paterno, per_ape_materno, per_genero, 
                 per_empresa, ppf_id, per_idioma, per_tema, per_titulo, per_descripcion, per_imagen, 
-                per_remoto, per_disponibilidad, per_objetivo, per_sectores, per_horas_semana, per_linkedin, per_computrabajo, ciu_id, creado_fecha) 
+                per_remoto, per_disponibilidad, per_objetivo, per_sectores, per_horas_semana, per_linkedin, ciu_id, creado_fecha) 
                 VALUES (:usu_id, :nombres, :ape_paterno, :ape_materno, :genero, :empresa, :ppf_id, 
-                :idioma, :tema, :titulo, :descripcion, :imagen, :remoto, :disponibilidad, :objetivo, :sectores, :horas_semana, :linkedin, :computrabajo, :ciu_id, NOW())";
+                :idioma, :tema, :titulo, :descripcion, :imagen, :remoto, :disponibilidad, :objetivo, :sectores, :horas_semana, :linkedin, :ciu_id, NOW())";
         
         $stmt = $this->db->prepare($sql);
         $stmt->execute([
@@ -59,7 +59,6 @@ class PerfilRepository
             'sectores' => $perfil->per_sectores,
             'horas_semana' => $perfil->per_horas_semana,
             'linkedin' => $perfil->per_linkedin,
-            'computrabajo' => $perfil->per_computrabajo,
             'ciu_id' => $perfil->ciu_id
         ]);
         
@@ -73,7 +72,7 @@ class PerfilRepository
                 per_genero = :genero, per_empresa = :empresa, ppf_id = :ppf_id, per_idioma = :idioma, 
                 per_tema = :tema, per_titulo = :titulo, per_descripcion = :descripcion, per_imagen = :imagen, 
                 per_remoto = :remoto, per_disponibilidad = :disponibilidad, per_objetivo = :objetivo,
-                per_sectores = :sectores, per_horas_semana = :horas_semana, per_linkedin = :linkedin, per_computrabajo = :computrabajo, ciu_id = :ciu_id, 
+                per_sectores = :sectores, per_horas_semana = :horas_semana, per_linkedin = :linkedin, ciu_id = :ciu_id, 
                 actualizado_fecha = NOW() 
                 WHERE per_id = :per_id";
         
@@ -97,7 +96,6 @@ class PerfilRepository
             'sectores' => $perfil->per_sectores,
             'horas_semana' => $perfil->per_horas_semana,
             'linkedin' => $perfil->per_linkedin,
-            'computrabajo' => $perfil->per_computrabajo,
             'ciu_id' => $perfil->ciu_id
         ]);
     }
