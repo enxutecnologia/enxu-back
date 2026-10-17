@@ -544,6 +544,10 @@ class ProyectoCreacionService
         $proyecto->pro_ciudad_id = !empty($datos['ciudad_id']) ? (int) $datos['ciudad_id'] : null;
         $proyecto->pro_remoto = $this->valorBool($datos['remoto'] ?? false);
         $proyecto->pro_inversion = $this->validacionService->normalizarInversion($datos['inversion'] ?? null);
+        // Al crear es obligatorio indicar qué busca el proyecto
+        if (!array_key_exists('busca', $datos)) {
+            throw new ProyectoException('Elige qué buscas para este proyecto', 400, null, 'DATOS_INVALIDOS');
+        }
         $this->aplicarSenalesMatch($proyecto, $datos);
         $proyecto->pro_estado = 1;
         $proyecto->creado_por = $usuarioId;
@@ -570,12 +574,22 @@ class ProyectoCreacionService
             }
             if (array_key_exists('busca', $datos)) {
                 $proyecto->pro_busca = CatalogoMatch::lista($datos['busca'], CatalogoMatch::BUSCA, 'busca', 4);
+                if ($proyecto->pro_busca === null) {
+                    throw new \InvalidArgumentException('Elige qué buscas para este proyecto');
+                }
             }
             if (array_key_exists('compromiso', $datos)) {
-                $proyecto->pro_compromiso = CatalogoMatch::valor($datos['compromiso'], CatalogoMatch::COMPROMISOS, 'compromiso');
+                $proyecto->pro_compromiso = CatalogoMatch::valor($datos['compromiso'], CatalogoMatch::COMPROMISOS_PROYECTO, 'compromiso');
             }
-            if (array_key_exists('pitch_url', $datos)) {
-                $proyecto->pro_pitch_url = CatalogoMatch::urlPublica($datos['pitch_url'], 'El enlace del pitch');
+            // "¿Qué ofreces a quien se una?" solo aplica cuando se busca socio
+            if (!in_array('socio', CatalogoMatch::csvALista($proyecto->pro_busca), true)) {
+                $proyecto->pro_compromiso = null;
+            }
+            // Un pitch ya guardado de otro sitio se conserva si no se cambia
+            $pitchSinCambio = $proyecto->pro_pitch_url !== null
+                && trim((string) ($datos['pitch_url'] ?? '')) === $proyecto->pro_pitch_url;
+            if (array_key_exists('pitch_url', $datos) && !$pitchSinCambio) {
+                $proyecto->pro_pitch_url = CatalogoMatch::urlPitch($datos['pitch_url']);
             }
             if (array_key_exists('inversion_retorno', $datos)) {
                 $proyecto->pro_inversion_retorno = CatalogoMatch::valor($datos['inversion_retorno'], CatalogoMatch::TIPOS_INVERSION, 'inversion_retorno');

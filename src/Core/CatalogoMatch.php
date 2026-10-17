@@ -54,11 +54,25 @@ class CatalogoMatch
         'colaborador' => 'Colaborador',
     ];
 
+    /** Compromiso de cada puesto de colaborador */
     public const COMPROMISOS = [
         'equity'     => 'Participación (equity)',
         'pago'       => 'Pago',
         'voluntario' => 'Voluntario',
         'mixto'      => 'Mixto',
+    ];
+
+    /** Qué ofrece el proyecto a quien se une como socio ("¿Qué ofreces a quien se una?") */
+    public const COMPROMISOS_PROYECTO = [
+        'equity'     => 'Participación (equity)',
+        'utilidades' => 'Reparto de utilidades',
+        'pago'       => 'Pago de honorarios',
+    ];
+
+    /** Sitios permitidos para el enlace del pitch (incluye sus subdominios, p. ej. www.) */
+    public const DOMINIOS_PITCH = [
+        'youtube.com', 'youtu.be', 'vimeo.com', 'loom.com',
+        'drive.google.com', 'docs.google.com', 'dropbox.com', 'canva.com',
     ];
 
     /** Qué ofrece el proyecto a cambio de la inversión / qué tipo prefiere el inversionista */
@@ -104,6 +118,7 @@ class CatalogoMatch
             'etapas'      => self::comoLista(self::ETAPAS),
             'busca'       => self::comoLista(self::BUSCA),
             'compromisos' => self::comoLista(self::COMPROMISOS),
+            'compromisos_proyecto' => self::comoLista(self::COMPROMISOS_PROYECTO),
             'tipos_inversion'  => self::comoLista(self::TIPOS_INVERSION),
             'rangos_inversion' => self::comoLista(self::RANGOS_INVERSION),
         ];
@@ -218,6 +233,29 @@ class CatalogoMatch
         }
 
         return $url;
+    }
+
+    /**
+     * Enlace del pitch: https y solo de sitios conocidos (DOMINIOS_PITCH).
+     */
+    public static function urlPitch($url): ?string
+    {
+        $url = self::urlPublica($url, 'El enlace del pitch');
+        if ($url === null) {
+            return null;
+        }
+
+        $host = strtolower((string) parse_url($url, PHP_URL_HOST));
+        foreach (self::DOMINIOS_PITCH as $dominio) {
+            $sufijo = '.' . $dominio;
+            if ($host === $dominio || substr($host, -strlen($sufijo)) === $sufijo) {
+                return $url;
+            }
+        }
+
+        throw new \InvalidArgumentException(
+            'El enlace del pitch debe ser de YouTube, Vimeo, Loom, Google Drive, Dropbox o Canva'
+        );
     }
 
     /**
