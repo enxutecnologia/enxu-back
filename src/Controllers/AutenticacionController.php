@@ -3,6 +3,7 @@
 namespace App\Controllers;
 
 use App\Core\Response;
+use App\Exceptions\CuentaNoVerificadaException;
 use App\Services\AutenticacionService;
 use App\Services\VerificacionOtpService;
 
@@ -41,6 +42,8 @@ class AutenticacionController
 
             Response::exito('Login exitoso', $resultado);
 
+        } catch (CuentaNoVerificadaException $e) {
+            Response::error($e->getMessage(), 403, $e->toArray());
         } catch (\Exception $e) {
             Response::error(Response::mensajeSeguro($e), 401);
         }

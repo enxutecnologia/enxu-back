@@ -93,5 +93,11 @@ class RecuperacionPasswordService
 
         $this->usuarioRepo->actualizarPassword($recuperacion->usu_id, $hash);
         $this->recuperacionRepo->marcarUsado($recuperacion->rec_id);
+
+        // Abrir el enlace que llegó al correo demuestra que el correo es suyo
+        $usuario = $this->usuarioRepo->buscarPorId($recuperacion->usu_id);
+        if ($usuario && !$usuario->usu_verificado) {
+            $this->usuarioRepo->marcarComoVerificado($usuario->usu_id);
+        }
     }
 }

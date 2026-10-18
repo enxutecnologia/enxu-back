@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Exceptions\CuentaNoVerificadaException;
 use App\Models\Usuario;
 use App\Repositories\UsuarioRepository;
 use App\Repositories\PerfilRepository;
@@ -52,7 +53,15 @@ class AutenticacionService
         }
 
         if (!$usuario->usu_verificado) {
-            throw new Exception('Debes verificar tu email antes de iniciar sesión. Revisa tu bandeja de entrada o solicita un nuevo código de verificación');
+            // La contraseña es correcta: se envía un código para que termine de verificar
+            $otpEnviado = false;
+            try {
+                $resultadoOtp = $this->verificacionOtpService->enviarCodigoSiNoHayReciente($usuario->usu_id, 'REGISTRO');
+                $otpEnviado = (bool)($resultadoOtp['email_enviado'] ?? false);
+            } catch (\Throwable $e) {
+                error_log('No se pudo enviar el código al iniciar sesión: ' . $e->getMessage());
+            }
+            throw new CuentaNoVerificadaException($usuario->usu_email, $otpEnviado);
         }
 
         $dispositivo = $this->dispositivoRepo->buscarOCrear(
@@ -74,18 +83,29 @@ class AutenticacionService
         $ip = $_SERVER['REMOTE_ADDR'] ?? 'unknown';
 
         $usuarioExistente = $this->usuarioRepo->buscarPorEmail($email);
+        $registroRetomado = false;
+
         if ($usuarioExistente) {
-            throw new Exception('El email ya está registrado');
+            if ($usuarioExistente->usu_verificado || $usuarioExistente->usu_estado != 1) {
+                throw new Exception('El email ya está registrado');
+            }
+
+            // Registro a medias (nunca puso el código): se retoma con la contraseña
+            // nueva. El código llega al correo, así que solo el dueño puede terminar.
+            $usuario = $usuarioExistente;
+            $usuario->usu_password = password_hash($password, PASSWORD_BCRYPT);
+            $this->usuarioRepo->actualizarPassword($usuario->usu_id, $usuario->usu_password);
+            $registroRetomado = true;
+        } else {
+            $usuario = new Usuario();
+            $usuario->usu_email = $email;
+            $usuario->usu_password = password_hash($password, PASSWORD_BCRYPT);
+            $usuario->usu_estado = 1;
+            $usuario->usu_verificado = 0;
+
+            $usuarioId = $this->usuarioRepo->crear($usuario);
+            $usuario->usu_id = $usuarioId;
         }
-
-        $usuario = new Usuario();
-        $usuario->usu_email = $email;
-        $usuario->usu_password = password_hash($password, PASSWORD_BCRYPT);
-        $usuario->usu_estado = 1;
-        $usuario->usu_verificado = 0;
-
-        $usuarioId = $this->usuarioRepo->crear($usuario);
-        $usuario->usu_id = $usuarioId;
 
         $dispositivo = $this->dispositivoRepo->buscarOCrear(
             $usuario->usu_id,
@@ -97,17 +117,22 @@ class AutenticacionService
         $this->historialRepo->registrar($usuario->usu_id, $dispositivo->dis_id, $ip, 'OK');
 
         try {
-            $resultadoOtp = $this->verificacionOtpService->generarYEnviarCodigo($usuario->usu_id, 'REGISTRO');
+            $resultadoOtp = $registroRetomado
+                ? $this->verificacionOtpService->enviarCodigoSiNoHayReciente($usuario->usu_id, 'REGISTRO')
+                : $this->verificacionOtpService->generarYEnviarCodigo($usuario->usu_id, 'REGISTRO');
 
             return [
                 'usuario_registrado' => true,
                 'usuario_id' => $usuario->usu_id,
                 'email' => $usuario->usu_email,
                 'verificacion_requerida' => true,
+                'registro_retomado' => $registroRetomado,
                 'otp_enviado' => $resultadoOtp['email_enviado'],
                 'email_destino' => $resultadoOtp['email_destino'],
                 'expira_en_minutos' => $resultadoOtp['expira_en_minutos'],
-                'mensaje' => 'Usuario registrado exitosamente. Se ha enviado un código de verificación a tu email.'
+                'mensaje' => $registroRetomado
+                    ? 'Este correo ya había empezado su registro. Te enviamos un código nuevo.'
+                    : 'Usuario registrado exitosamente. Se ha enviado un código de verificación a tu email.'
             ];
         } catch (Exception $e) {
             return [
@@ -115,6 +140,7 @@ class AutenticacionService
                 'usuario_id' => $usuario->usu_id,
                 'email' => $usuario->usu_email,
                 'verificacion_requerida' => true,
+                'registro_retomado' => $registroRetomado,
                 'otp_enviado' => false,
                 'error_otp' => $e->getMessage(),
                 'mensaje' => 'Usuario registrado pero hubo un error enviando el código de verificación. Intenta solicitar un nuevo código.'
@@ -273,7 +299,7 @@ class AutenticacionService
         }
 
         if (!$usuario->usu_verificado) {
-            throw new Exception('Debes verificar tu email antes de iniciar sesión. Revisa tu bandeja de entrada o solicita un nuevo código de verificación');
+            throw new Exception('Verifica tu correo antes de iniciar sesión.');
         }
 
         $dispositivo = $this->dispositivoRepo->buscarOCrear(

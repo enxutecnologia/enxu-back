@@ -21,6 +21,33 @@ class VerificacionOtpService
         $this->emailService = new EmailService();
     }
 
+    /**
+     * Como generarYEnviarCodigo, pero si ya se envió un código vigente hace menos
+     * de 60 segundos no manda otro (evita correos repetidos si el usuario insiste).
+     */
+    public function enviarCodigoSiNoHayReciente(int $usuarioId, string $tipo = 'REGISTRO'): array
+    {
+        $ultimo = $this->otpRepo->obtenerUltimoPorUsuario($usuarioId, $tipo);
+
+        $esReciente = $ultimo
+            && !$ultimo->estaUsado()
+            && !$ultimo->estaExpirado()
+            && time() - strtotime($ultimo->creado_fecha) < 60;
+
+        if (!$esReciente) {
+            return $this->generarYEnviarCodigo($usuarioId, $tipo);
+        }
+
+        $usuario = $this->usuarioRepo->obtenerPorId($usuarioId);
+
+        return [
+            'codigo_generado' => false,
+            'email_enviado' => true,
+            'expira_en_minutos' => max(1, (int)ceil((strtotime($ultimo->vot_expira) - time()) / 60)),
+            'email_destino' => $usuario ? $this->enmascararEmail($usuario->usu_email) : null
+        ];
+    }
+
     public function generarYEnviarCodigo(int $usuarioId, string $tipo = 'REGISTRO'): array
     {
         $usuario = $this->usuarioRepo->obtenerPorId($usuarioId);
