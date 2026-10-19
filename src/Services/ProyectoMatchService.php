@@ -160,7 +160,7 @@ class ProyectoMatchService
             ];
         }
 
-        $habilidades = $this->proyectoPerfilRepo->obtenerHabilidadesCompatibles($proyectoId, (int)$perfil->ppf_id);
+        $habilidades = $this->proyectoPerfilRepo->obtenerHabilidadesCompatibles($proyectoId, (int)$perfil->ppf_id, (int)$perfil->per_id);
 
         if (empty($habilidades)) {
             return [

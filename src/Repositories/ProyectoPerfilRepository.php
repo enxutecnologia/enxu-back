@@ -101,14 +101,15 @@ class ProyectoPerfilRepository
         return $datos ? new ProyectoPerfil($datos) : null;
     }
 
-    public function obtenerHabilidadesCompatibles(int $proyectoId, int $ppfId): array
+    public function obtenerHabilidadesCompatibles(int $proyectoId, int $ppfId, int $perId): array
     {
+        // Solo las habilidades de quien postula (per_id), no las de otros usuarios de su profesión.
         $sql = "SELECT h.hab_id, h.hab_nombre
                 FROM proyecto_perfil prp
                 INNER JOIN proyecto_perfil_habilidad pph ON pph.prp_id = prp.prp_id AND pph.pph_estado = 1
                 INNER JOIN habilidades h ON h.hab_id = pph.hab_id
                 INNER JOIN perfil_habilidad ph ON ph.hab_id = pph.hab_id
-                    AND ph.ppf_id = :ppf_id_ph AND ph.phb_estado = 1
+                    AND ph.ppf_id = :ppf_id_ph AND ph.per_id = :per_id AND ph.phb_estado = 1
                 WHERE prp.pro_id = :pro_id
                   AND prp.ppf_id = :ppf_id
                   AND prp.prp_estado = 1
@@ -119,6 +120,7 @@ class ProyectoPerfilRepository
             'pro_id'    => $proyectoId,
             'ppf_id'    => $ppfId,
             'ppf_id_ph' => $ppfId,
+            'per_id'    => $perId,
         ]);
 
         return $stmt->fetchAll();
