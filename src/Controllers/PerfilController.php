@@ -56,7 +56,7 @@ class PerfilController
                 return;
             }
 
-            $resumen = $this->perfilResumenService->obtenerResumen($usuarioId);
+            $resumen = $this->perfilResumenService->obtenerResumen($usuarioId, false);
 
             // Solo devuelve datos públicos, sin conexiones privadas ni datos de contacto
             unset($resumen['conexiones']);

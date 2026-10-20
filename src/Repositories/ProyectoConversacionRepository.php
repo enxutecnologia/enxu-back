@@ -169,6 +169,29 @@ class ProyectoConversacionRepository
         return $contactos;
     }
 
+    /**
+     * Cuántos contactos distintos tiene el usuario (mismo criterio que
+     * listarContactosPorUsuario), sin traer sus datos.
+     */
+    public function contarContactosPorUsuario(int $usuarioId): int
+    {
+        $sql = "SELECT COUNT(DISTINCT u.usu_id)
+                FROM proyecto_conversacion pc
+                INNER JOIN usuario u
+                    ON u.usu_id = CASE WHEN pc.creador_id = :usuario_join_case THEN pc.socio_id ELSE pc.creador_id END
+                WHERE (pc.creador_id = :usuario_filtro_creador OR pc.socio_id = :usuario_filtro_socio)
+                  AND pc.pc_estado = 1";
+
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute([
+            'usuario_join_case' => $usuarioId,
+            'usuario_filtro_creador' => $usuarioId,
+            'usuario_filtro_socio' => $usuarioId,
+        ]);
+
+        return (int)$stmt->fetchColumn();
+    }
+
     public function existeEntreUsuariosDirecta(int $usuarioA, int $usuarioB): ?int
     {
         $sql = "SELECT pc_id FROM proyecto_conversacion

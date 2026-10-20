@@ -40,7 +40,11 @@ class PerfilResumenService
         $this->conversacionRepo = new ProyectoConversacionRepository();
     }
 
-    public function obtenerResumen(int $usuarioId): array
+    /**
+     * @param bool $incluirConexiones false en el perfil público: solo se cuenta
+     *        cuántos contactos hay, sin traer la lista (que no se envía).
+     */
+    public function obtenerResumen(int $usuarioId, bool $incluirConexiones = true): array
     {
         $usuario = $this->usuarioRepo->buscarPorId($usuarioId);
         if (!$usuario) {
@@ -66,7 +70,13 @@ class PerfilResumenService
             $inversionista = $this->inversionistaRepo->obtenerPorPerfil((int)$perfil->per_id);
         }
 
-        $conexiones = $this->conversacionRepo->listarContactosPorUsuario($usuarioId);
+        if ($incluirConexiones) {
+            $conexiones = $this->conversacionRepo->listarContactosPorUsuario($usuarioId);
+            $totalConexiones = count($conexiones);
+        } else {
+            $conexiones = [];
+            $totalConexiones = $this->conversacionRepo->contarContactosPorUsuario($usuarioId);
+        }
         $proyectosComoCreador = $this->proyectoRepo->contarPorCreador($usuarioId);
         $proyectosComoMiembro = $this->proyectoMiembroRepo->contarPorUsuario($usuarioId);
 
@@ -100,7 +110,7 @@ class PerfilResumenService
             'metricas' => [
                 'proyectos_creados' => $proyectosComoCreador,
                 'proyectos_participa' => $proyectosComoMiembro,
-                'total_conexiones' => count($conexiones),
+                'total_conexiones' => $totalConexiones,
             ],
             'conexiones' => $conexiones,
             'habilidades' => $habilidades,

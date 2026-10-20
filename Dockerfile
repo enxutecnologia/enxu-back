@@ -7,7 +7,7 @@ FROM php:8.2-apache
 # Extensiones: PDO MySQL (curl, mbstring, json y openssl ya vienen en la imagen base)
 RUN apt-get update \
     && apt-get install -y --no-install-recommends unzip \
-    && docker-php-ext-install pdo_mysql \
+    && docker-php-ext-install pdo_mysql opcache \
     && rm -rf /var/lib/apt/lists/*
 
 # Composer
@@ -21,6 +21,16 @@ RUN cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" \
         echo 'expose_php = Off'; \
         echo 'upload_max_filesize = 10M'; \
         echo 'post_max_size = 12M'; \
+        # OPcache: guarda el código PHP ya compilado en memoria para no
+        # recompilarlo en cada pedido. El código no cambia dentro del
+        # contenedor (cada despliegue lo reconstruye), por eso no se revisa.
+        echo 'opcache.enable = 1'; \
+        echo 'opcache.memory_consumption = 128'; \
+        echo 'opcache.interned_strings_buffer = 16'; \
+        echo 'opcache.max_accelerated_files = 20000'; \
+        echo 'opcache.validate_timestamps = 0'; \
+        echo 'realpath_cache_size = 4096K'; \
+        echo 'realpath_cache_ttl = 600'; \
     } > "$PHP_INI_DIR/conf.d/zz-enxu.ini"
 
 # Apache: document root en public/, .htaccess activos y mod_rewrite
