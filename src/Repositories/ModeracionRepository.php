@@ -115,6 +115,15 @@ class ModeracionRepository
         return (int)$this->db->lastInsertId();
     }
 
+    /** Total de reportes que ha recibido un usuario (para priorizar la revisión). */
+    public function contarReportesRecibidos(int $reportadoId): int
+    {
+        $stmt = $this->db->prepare("SELECT COUNT(*) FROM usuario_reporte WHERE reportado_id = :reportado");
+        $stmt->execute(['reportado' => $reportadoId]);
+
+        return (int)$stmt->fetchColumn();
+    }
+
     public function contarReportesRecientes(int $reportanteId, int $minutos): int
     {
         $sql = "SELECT COUNT(*) FROM usuario_reporte

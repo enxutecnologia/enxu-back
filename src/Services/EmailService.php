@@ -551,6 +551,46 @@ Este es un mensaje automático, por favor no respondas a este email.
         return "ENXU - Recuperación de Contraseña\n\nHemos recibido una solicitud para restablecer tu contraseña. Si no la solicitaste, ignora este mensaje.\n\nPara continuar, visita el siguiente enlace:\n{$enlace}\n\nEste enlace expirará en {$minutos} minutos.\n\nNo compartas este enlace con nadie.\n\nEste es un mensaje automático, por favor no respondas a este email.\n© " . date('Y') . " ENXU. Todos los derechos reservados.";
     }
 
+    /**
+     * Aviso a quien modera de que llegó un reporte. Va en texto simple para que
+     * nada de lo que escribió un usuario pueda alterar el formato del correo.
+     *
+     * @param array $datos rep_id, fecha, motivo, detalle, origen, bloqueo,
+     *                     reportante y reportado (cada uno: nombre, email, id),
+     *                     reportes_recibidos
+     */
+    public function enviarAvisoReporte(string $destino, array $datos): bool
+    {
+        $persona = static fn(array $p): string => sprintf(
+            '%s · %s · usuario #%d',
+            $p['nombre'] ?: 'Sin nombre',
+            $p['email'] ?: 'sin correo',
+            $p['id']
+        );
+
+        $detalle = $datos['detalle'] !== null && $datos['detalle'] !== ''
+            ? '"' . $datos['detalle'] . '"'
+            : '(no escribió detalle)';
+
+        $mensaje = "Nuevo reporte en ENXU\n\n"
+            . "Reporte:   #{$datos['rep_id']}  ({$datos['fecha']})\n"
+            . "Motivo:    {$datos['motivo']}\n"
+            . "Detalle:   {$detalle}\n"
+            . "Desde:     {$datos['origen']}\n"
+            . 'Bloqueó:   ' . ($datos['bloqueo'] ? 'Sí' : 'No') . "\n\n"
+            . "Quién reporta:\n  " . $persona($datos['reportante']) . "\n\n"
+            . "Reportado:\n  " . $persona($datos['reportado']) . "\n"
+            . "  Reportes recibidos en total: {$datos['reportes_recibidos']}\n\n"
+            . "Para revisarlo: tabla usuario_reporte, rep_id = {$datos['rep_id']}.\n"
+            . "Pasos y comandos: PLAN_TAREA_10_AVISO_REPORTES.md (Rutina de moderación).\n";
+
+        return $this->enviarEmailGenerico(
+            $destino,
+            "[ENXU] Reporte #{$datos['rep_id']}: {$datos['motivo']}",
+            $mensaje
+        );
+    }
+
     public function enviarEmailGenerico(string $email, string $asunto, string $mensaje): bool
     {
         try {

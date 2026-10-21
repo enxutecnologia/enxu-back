@@ -9,7 +9,29 @@ class Response
     public static function json(array $datos, int $codigoEstado = 200): void
     {
         self::establecerHeaders($codigoEstado);
-        echo json_encode($datos);
+        $cuerpo = json_encode($datos);
+
+        if (!TareasPosteriores::hayPendientes()) {
+            echo $cuerpo;
+            exit;
+        }
+
+        // Hay trabajo pendiente: se envía la respuesta completa, se cierra la
+        // conexión y luego se hace el trabajo sin que la app espere.
+        ignore_user_abort(true);
+        set_time_limit(120);
+        header('Content-Length: ' . strlen($cuerpo));
+        header('Connection: close');
+        while (ob_get_level() > 0) {
+            ob_end_clean();
+        }
+        echo $cuerpo;
+        flush();
+        if (function_exists('fastcgi_finish_request')) {
+            fastcgi_finish_request();
+        }
+
+        TareasPosteriores::ejecutar();
         exit;
     }
 

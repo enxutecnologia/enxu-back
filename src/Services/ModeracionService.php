@@ -2,7 +2,9 @@
 
 namespace App\Services;
 
+use App\Core\TareasPosteriores;
 use App\Repositories\ModeracionRepository;
+use App\Repositories\PerfilRepository;
 use App\Repositories\UsuarioRepository;
 
 class ModeracionService
@@ -15,6 +17,17 @@ class ModeracionService
         'suplantacion',
         'perfil_falso',
         'otro',
+    ];
+
+    /** Mismos textos que muestra la app al reportar. */
+    private const ETIQUETAS_MOTIVO = [
+        'acoso'                 => 'Acoso o lenguaje ofensivo',
+        'fraude'                => 'Estafa o fraude',
+        'spam'                  => 'Spam o publicidad',
+        'perfil_falso'          => 'Perfil falso',
+        'suplantacion'          => 'Suplanta a otra persona o empresa',
+        'contenido_inapropiado' => 'Contenido inapropiado',
+        'otro'                  => 'Otro motivo',
     ];
 
     private ModeracionRepository $moderacionRepo;
@@ -93,9 +106,79 @@ class ModeracionService
             $this->bloquearUsuario($usuarioId, $reportadoId);
         }
 
+        // El correo a quien modera sale después de responder: el usuario no lo espera.
+        // Si falla, el reporte ya quedó guardado.
+        $aviso = [
+            'rep_id'  => $reporteId,
+            'motivo'  => $motivo,
+            'detalle' => $detalle !== '' ? $detalle : null,
+            'origen'  => $conversacionId
+                ? "Chat (conversación #{$conversacionId})"
+                : ($proyectoId ? "Proyecto #{$proyectoId}" : 'Perfil'),
+            'bloqueo' => $bloquear,
+        ];
+        TareasPosteriores::agregar(fn() => $this->enviarAvisoReporte($usuarioId, $reportadoId, $aviso));
+
         return [
             'rep_id'    => $reporteId,
             'bloqueado' => $bloquear,
+        ];
+    }
+
+    /** Arma y envía el correo de aviso del reporte a quien modera. */
+    private function enviarAvisoReporte(int $reportanteId, int $reportadoId, array $aviso): void
+    {
+        // Primer correo configurado (no vacío) en este orden
+        $destino = '';
+        foreach (['MODERACION_EMAIL', 'SOPORTE_EMAIL', 'SMTP_FROM_EMAIL', 'SMTP_USERNAME'] as $variable) {
+            $valor = trim((string)($_ENV[$variable] ?? ''));
+            if ($valor !== '') {
+                $destino = $valor;
+                break;
+            }
+        }
+        if ($destino === '') {
+            error_log("[Moderacion] Reporte #{$aviso['rep_id']} sin aviso: no hay correo de moderación configurado");
+            return;
+        }
+
+        $fecha = (new \DateTime('now', new \DateTimeZone('America/Lima')))->format('d/m/Y H:i');
+
+        $enviado = (new EmailService())->enviarAvisoReporte($destino, [
+            'rep_id'             => $aviso['rep_id'],
+            'fecha'              => $fecha,
+            'motivo'             => self::ETIQUETAS_MOTIVO[$aviso['motivo']] ?? $aviso['motivo'],
+            'detalle'            => $aviso['detalle'],
+            'origen'             => $aviso['origen'],
+            'bloqueo'            => $aviso['bloqueo'],
+            'reportante'         => $this->datosPersona($reportanteId),
+            'reportado'          => $this->datosPersona($reportadoId),
+            'reportes_recibidos' => $this->moderacionRepo->contarReportesRecibidos($reportadoId),
+        ]);
+
+        if (!$enviado) {
+            error_log("[Moderacion] No se pudo enviar el aviso del reporte #{$aviso['rep_id']}");
+        }
+    }
+
+    /** Nombre, correo e id de un usuario para el aviso. */
+    private function datosPersona(int $usuarioId): array
+    {
+        $usuario = $this->usuarioRepo->buscarPorId($usuarioId);
+        $perfil = (new PerfilRepository())->obtenerPorUsuario($usuarioId);
+
+        $nombre = $perfil
+            ? trim(implode(' ', array_filter([
+                $perfil->per_nombres,
+                $perfil->per_ape_paterno,
+                $perfil->per_ape_materno,
+            ])))
+            : '';
+
+        return [
+            'id'     => $usuarioId,
+            'nombre' => $nombre,
+            'email'  => $usuario ? (string)$usuario->usu_email : '',
         ];
     }
 
