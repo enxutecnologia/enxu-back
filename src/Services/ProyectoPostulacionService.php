@@ -25,6 +25,7 @@ use App\Repositories\{
     ProyectoRepository,
     UsuarioRepository
 };
+use App\Core\TareasPosteriores;
 use App\Utils\Database;
 use PDO;
 
@@ -432,6 +433,7 @@ class ProyectoPostulacionService
             }
 
             $this->db->commit();
+            $this->avisarAceptacion($detalle);
 
             return [
                 'postulacion_id' => $postulacionId,
@@ -496,6 +498,7 @@ class ProyectoPostulacionService
             );
 
             $this->db->commit();
+            $this->avisarAceptacion($detalle);
 
             return [
                 'postulacion_id' => $postulacionId,
@@ -547,6 +550,7 @@ class ProyectoPostulacionService
             );
 
             $this->db->commit();
+            $this->avisarAceptacion($detalle);
 
             return [
                 'postulacion_id' => $postulacionId,
@@ -587,6 +591,30 @@ class ProyectoPostulacionService
             'perfil_profesional' => $perfilProfesional ? $perfilProfesional->toArray() : null,
             'habilidades' => $habilidades
         ];
+    }
+
+    /**
+     * Avisa al postulante que fue aceptado. Se envía después de responder a la app,
+     * para no hacerla esperar, y un fallo del aviso no deshace la aceptación.
+     */
+    private function avisarAceptacion(array $detalle): void
+    {
+        $postulanteId  = (int)$detalle['usu_id'];
+        $postulacionId = (int)$detalle['ppo_id'];
+        $titulo        = (string)($detalle['pro_titulo'] ?? '');
+
+        TareasPosteriores::agregar(function () use ($postulanteId, $postulacionId, $titulo) {
+            try {
+                (new FcmService())->notificarPostulacionAceptada(
+                    $postulanteId,
+                    '¡Felicidades! Fuiste seleccionado 🎉',
+                    "Tu postulación al proyecto \"$titulo\" fue aceptada. ¡Eres parte del equipo!",
+                    $postulacionId
+                );
+            } catch (\Throwable $e) {
+                error_log('[FCM] Error notificando aceptación: ' . $e->getMessage());
+            }
+        });
     }
 
     private function asegurarConversacionProyecto(int $proyectoId, int $creadorId, int $socioId, int $usuarioId): int
